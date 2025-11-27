@@ -18,6 +18,20 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
+from debug_toolbar.toolbar import debug_toolbar_urls
+
+
+from ninja import NinjaAPI
+
+api = NinjaAPI()
+
+
+@api.get("hello")
+def hello(request):
+    return {"message": "Hello, world!"}
+
+
 urlpatterns = [
     path("admin/", admin.site.urls),
-]
+    path("api/v1/", api.urls),
+] + debug_toolbar_urls()
