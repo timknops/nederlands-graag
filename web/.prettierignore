@@ -1,0 +1,7 @@
+node_modules
+build
+dist
+public
+.env
+coverage
+.react-router
