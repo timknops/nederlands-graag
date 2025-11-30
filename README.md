@@ -9,8 +9,6 @@ Verify your installations:
 ```bash
 python --version  # Should be 3.12+
 node --version    # Should be 20+
-npm --version
-git --version
 ```
 
 ## Installation
