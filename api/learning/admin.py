@@ -1,3 +1,6 @@
-from django.contrib import admin  # noqa: F401
+from django.contrib import admin
 
-# Register your models here.
+from .models import Lesson, Theme
+
+admin.site.register(Theme)
+admin.site.register(Lesson)
