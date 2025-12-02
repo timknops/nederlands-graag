@@ -8,6 +8,7 @@ class Theme(models.Model):
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     order = models.PositiveIntegerField(unique=True)
+    is_published = models.BooleanField(default=False)
     learners: models.ManyToManyField[Learner, "ThemeProgress"] = (
         models.ManyToManyField(
             Learner, through="ThemeProgress", related_name="enrolled_themes"
@@ -33,6 +34,7 @@ class Lesson(models.Model):
         max_length=2, choices=LanguageLevel.choices, default=LanguageLevel.A0
     )
     order = models.PositiveIntegerField()
+    is_published = models.BooleanField(default=False)
     learners: models.ManyToManyField[Learner, "LessonProgress"] = (
         models.ManyToManyField(
             Learner, through="LessonProgress", related_name="enrolled_lessons"
@@ -57,8 +59,13 @@ class ThemeProgress(models.Model):
         Theme, on_delete=models.CASCADE, related_name="progress"
     )
     progress = models.PositiveSmallIntegerField(default=0)
+    completed = models.BooleanField(default=False)
+    completed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = [["learner", "theme"]]
 
     def __str__(self) -> str:
         return f"Progress for theme: {self.theme.title}"
@@ -72,8 +79,13 @@ class LessonProgress(models.Model):
         Lesson, on_delete=models.CASCADE, related_name="progress"
     )
     progress = models.PositiveSmallIntegerField(default=0)
+    completed = models.BooleanField(default=False)
+    completed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = [["learner", "lesson"]]
 
     def __str__(self) -> str:
         return f"Progress for lesson: {self.lesson.title}"
@@ -98,6 +110,9 @@ class ThemeProgressSnapshot(models.Model):
     progress = models.PositiveSmallIntegerField()
     date = models.DateTimeField()
 
+    class Meta:
+        unique_together = [["learner", "theme", "date"]]
+
     def __str__(self) -> str:
         return f"Snapshot for theme: {self.theme.title}"
 
@@ -120,6 +135,9 @@ class LessonProgressSnapshot(models.Model):
     )
     progress = models.PositiveSmallIntegerField()
     date = models.DateTimeField()
+
+    class Meta:
+        unique_together = [["learner", "lesson", "date"]]
 
     def __str__(self) -> str:
         return f"Snapshot for lesson: {self.lesson.title}"
