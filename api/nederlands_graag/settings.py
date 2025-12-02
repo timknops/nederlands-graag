@@ -41,6 +41,8 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "debug_toolbar",
     "corsheaders",
+    "django_extensions",
+    "users",
     "learning",
 ]
 
@@ -113,6 +115,8 @@ AUTH_PASSWORD_VALIDATORS = [
         ),
     },
 ]
+
+AUTH_USER_MODEL = "users.User"
 
 
 # Internationalization

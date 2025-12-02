@@ -1,14 +1,5 @@
 from django.db import models
-
-
-class LanguageLevel(models.TextChoices):
-    A0 = "A0", "Elementary (A0)"
-    A1 = "A1", "Beginner (A1)"
-    A2 = "A2", "Pre-Intermediate (A2)"
-    B1 = "B1", "Intermediate (B1)"
-    B2 = "B2", "Upper-Intermediate (B2)"
-    C1 = "C1", "Advanced (C1)"
-    C2 = "C2", "Proficient (C2)"
+from users.models import LanguageLevel, Learner
 
 
 class Theme(models.Model):
@@ -27,9 +18,7 @@ class Theme(models.Model):
 
 class Lesson(models.Model):
     title = models.CharField(max_length=255)
-    theme = models.ForeignKey(
-        Theme, on_delete=models.CASCADE, related_name="lessons"
-    )
+    theme = models.ForeignKey(Theme, on_delete=models.CASCADE)
     description = models.TextField()
     language_level = models.CharField(
         max_length=2, choices=LanguageLevel.choices, default=LanguageLevel.A0
@@ -44,3 +33,25 @@ class Lesson(models.Model):
 
     def __str__(self) -> str:
         return f"{self.title} ({self.theme.title}) - {self.language_level}"
+
+
+class ThemeProgress(models.Model):
+    leaner = models.ForeignKey(Learner, on_delete=models.CASCADE)
+    theme = models.ForeignKey(Theme, on_delete=models.CASCADE)
+    progress = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"Progress for theme: {self.theme.title}"
+
+
+class LessonProgress(models.Model):
+    learner = models.ForeignKey(Learner, on_delete=models.CASCADE)
+    lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE)
+    progress = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"Progress for lesson: {self.lesson.title}"
