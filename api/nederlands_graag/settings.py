@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "debug_toolbar",
     "corsheaders",
     "django_extensions",
+    "nederlands_graag",
     "users",
     "learning",
 ]
