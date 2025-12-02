@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from django.db import models
 from users.models import LanguageLevel, Learner
 
@@ -6,6 +8,11 @@ class Theme(models.Model):
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     order = models.PositiveIntegerField(unique=True)
+    learners: models.ManyToManyField[Learner, "ThemeProgress"] = (
+        models.ManyToManyField(
+            Learner, through="ThemeProgress", related_name="enrolled_themes"
+        )
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -18,12 +25,19 @@ class Theme(models.Model):
 
 class Lesson(models.Model):
     title = models.CharField(max_length=255)
-    theme = models.ForeignKey(Theme, on_delete=models.CASCADE)
+    theme = models.ForeignKey(
+        Theme, on_delete=models.CASCADE, related_name="lessons"
+    )
     description = models.TextField()
     language_level = models.CharField(
         max_length=2, choices=LanguageLevel.choices, default=LanguageLevel.A0
     )
     order = models.PositiveIntegerField()
+    learners: models.ManyToManyField[Learner, "LessonProgress"] = (
+        models.ManyToManyField(
+            Learner, through="LessonProgress", related_name="enrolled_lessons"
+        )
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -36,8 +50,12 @@ class Lesson(models.Model):
 
 
 class ThemeProgress(models.Model):
-    leaner = models.ForeignKey(Learner, on_delete=models.CASCADE)
-    theme = models.ForeignKey(Theme, on_delete=models.CASCADE)
+    learner = models.ForeignKey(
+        Learner, on_delete=models.CASCADE, related_name="theme_progress"
+    )
+    theme = models.ForeignKey(
+        Theme, on_delete=models.CASCADE, related_name="progress"
+    )
     progress = models.PositiveSmallIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -47,11 +65,61 @@ class ThemeProgress(models.Model):
 
 
 class LessonProgress(models.Model):
-    learner = models.ForeignKey(Learner, on_delete=models.CASCADE)
-    lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE)
+    learner = models.ForeignKey(
+        Learner, on_delete=models.CASCADE, related_name="lesson_progress"
+    )
+    lesson = models.ForeignKey(
+        Lesson, on_delete=models.CASCADE, related_name="progress"
+    )
     progress = models.PositiveSmallIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self) -> str:
         return f"Progress for lesson: {self.lesson.title}"
+
+
+class ThemeProgressSnapshot(models.Model):
+    """
+    A snapshot of the progress of a theme at a specific date.
+
+    Used to track the progress of a theme over time.
+    Gives the ability to chart/visualize the progress of a theme over time.
+    """
+
+    learner = models.ForeignKey(
+        Learner,
+        on_delete=models.CASCADE,
+        related_name="theme_progress_snapshots",
+    )
+    theme = models.ForeignKey(
+        Theme, on_delete=models.CASCADE, related_name="progress_snapshots"
+    )
+    progress = models.PositiveSmallIntegerField()
+    date = models.DateTimeField()
+
+    def __str__(self) -> str:
+        return f"Snapshot for theme: {self.theme.title}"
+
+
+class LessonProgressSnapshot(models.Model):
+    """
+    A snapshot of the progress of a lesson at a specific date.
+
+    Used to track the progress of a lesson over time.
+    Gives the ability to chart/visualize the progress of a lesson over time.
+    """
+
+    learner = models.ForeignKey(
+        Learner,
+        on_delete=models.CASCADE,
+        related_name="lesson_progress_snapshots",
+    )
+    lesson = models.ForeignKey(
+        Lesson, on_delete=models.CASCADE, related_name="progress_snapshots"
+    )
+    progress = models.PositiveSmallIntegerField()
+    date = models.DateTimeField()
+
+    def __str__(self) -> str:
+        return f"Snapshot for lesson: {self.lesson.title}"
