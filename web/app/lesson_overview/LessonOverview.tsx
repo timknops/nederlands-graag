@@ -1,5 +1,4 @@
 // import { useEffect, useState } from 'react';
-import type { Route } from '../+types/root';
 
 // Mock situation:
 enum mockExerciseType {
@@ -12,7 +11,7 @@ enum mockExerciseType {
 interface Exercise {
     exerciseId: number;
     exerciseTitle: string;
-    exerciseType: string;
+    exerciseType: mockExerciseType;
     exerciseProgress: number;
 }
 
@@ -40,25 +39,25 @@ const mockdata: MockData = {
             {
                 exerciseId: 1,
                 exerciseTitle: "Asking Questions",
-                exerciseType: "Multiple-Choice",
+                exerciseType: mockExerciseType['Multiple-Choice'],
                 exerciseProgress: 10
             },
             {
                 exerciseId: 2,
                 exerciseTitle: "Discussions",
-                exerciseType: "Dialogue",
+                exerciseType: mockExerciseType.Dialogue,
                 exerciseProgress: 0
             },
             {
                 exerciseId: 3,
                 exerciseTitle: "Conversations",
-                exerciseType: "Listening",
+                exerciseType: mockExerciseType.Listening,
                 exerciseProgress: 100
             },
             {
                 exerciseId: 4,
                 exerciseTitle: "Essays",
-                exerciseType: "Writing",
+                exerciseType: mockExerciseType.Writing,
                 exerciseProgress: 60
             },
         ]
@@ -69,7 +68,7 @@ const mockdata: MockData = {
 let lessonId: number
 // For loading in Route params (I think??)
 // Source: https://reactrouter.com/start/framework/routing#dynamic-segments
-export async function loader({ params }: Route.LoaderArgs) {
+export async function loader({ params }: { params: { lesson_id: string } }) {
     lessonId = parseInt(params.lesson_id!) // `!` means it WILL be passed (allowed here since it's a part of the route)
     console.log(lessonId)
 }
@@ -89,16 +88,9 @@ function TitleBar({ lessonTitle }: { lessonTitle: string }) {
     </div>
 }
 
-type ExerciseCardInfo = {
-    id: number,
-    exerciseTitle: string
-    exerciseType: mockExerciseType
-    exerciseProgress: string
-}
-
-function ExerciseCard({ id, exerciseTitle, exerciseType, exerciseProgress }: ExerciseCardInfo) {
+function ExerciseCard({ exerciseId, exerciseTitle, exerciseType, exerciseProgress }: Exercise) {
     // To skip the id issue
-    console.log(id)
+    console.log(exerciseId)
     return <div>
         <h2>{exerciseTitle}</h2>
         <p>{exerciseType}</p>
@@ -131,10 +123,10 @@ export default function LessonOverview() {
                 <div>
                     {data.lessonExercises && (
                         <ul style={{ marginTop: '2rem' }}>
-                            {data.lessonExercises.map((exercise: ExerciseCardInfo) => (
+                            {data.lessonExercises.map((exercise: Exercise) => (
                                 <ExerciseCard
                                     key={exercise.exerciseId}
-                                    id={exercise.id}
+                                    exerciseId={exercise.exerciseId}
                                     exerciseTitle={exercise.exerciseTitle}
                                     exerciseType={exercise.exerciseType}
                                     exerciseProgress={exercise.exerciseProgress}
