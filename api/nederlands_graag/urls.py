@@ -19,13 +19,15 @@ from debug_toolbar.toolbar import debug_toolbar_urls  # type: ignore
 from django.contrib import admin
 from django.http import HttpRequest
 from django.urls import path
-from learning.api import lessons_router, themes_router
+
+# from learning.api import lessons_router, themes_router
 from ninja import NinjaAPI
 
 api = NinjaAPI()
 
-api.add_router("/themes", themes_router)
-api.add_router("/lessons", lessons_router)
+# TODO: Idk what to name this exactly yet.
+# api.add_router("/themes", themes_router)
+# api.add_router("/lessons", lessons_router)
 
 
 @api.get("hello")

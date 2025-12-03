@@ -44,7 +44,7 @@ INSTALLED_APPS = [
     "django_extensions",
     "nederlands_graag",
     "users",
-    "learning",
+    "curriculum",
 ]
 
 MIDDLEWARE = [

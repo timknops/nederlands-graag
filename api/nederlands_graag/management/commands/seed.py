@@ -1,11 +1,10 @@
-from django.core.management.base import BaseCommand
-from learning.factories import (
+from curriculum.factories import (
     LessonFactory,
     LessonProgressFactory,
     ThemeFactory,
     ThemeProgressFactory,
 )
-from learning.models import (
+from curriculum.models import (
     Lesson,
     LessonProgress,
     LessonProgressSnapshot,
@@ -13,6 +12,7 @@ from learning.models import (
     ThemeProgress,
     ThemeProgressSnapshot,
 )
+from django.core.management.base import BaseCommand
 from users.factories import AdminFactory, LearnerFactory
 from users.models import Learner, User
 
@@ -66,7 +66,7 @@ class Command(BaseCommand):
         User.objects.all().delete()
         Learner.objects.all().delete()
 
-        # Learning
+        # Curriculum
         LessonProgressSnapshot.objects.all().delete()
         ThemeProgressSnapshot.objects.all().delete()
         LessonProgress.objects.all().delete()

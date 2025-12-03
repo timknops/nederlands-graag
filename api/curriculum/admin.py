@@ -58,7 +58,6 @@ class ThemeProgressAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
     )
     list_filter = (
         "learner",
-        "theme",
         "completed",
         "completed_at",
         "created_at",
@@ -81,7 +80,6 @@ class LessonProgressAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
     )
     list_filter = (
         "learner",
-        "lesson",
         "completed",
         "completed_at",
         "created_at",

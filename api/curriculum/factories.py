@@ -1,12 +1,12 @@
 import factory
-from factory.django import DjangoModelFactory
-from faker import Faker
-from learning.models import (
+from curriculum.models import (
     Lesson,
     LessonProgress,
     Theme,
     ThemeProgress,
 )
+from factory.django import DjangoModelFactory
+from faker import Faker
 from users.factories import LearnerFactory
 from users.models import LanguageLevel
 

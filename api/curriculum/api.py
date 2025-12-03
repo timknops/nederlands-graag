@@ -1,6 +1,7 @@
 from django.http import HttpRequest
 from ninja import Router
 
+# TODO: Idk what to name this exactly yet.
 themes_router = Router(tags=["themes"])
 lessons_router = Router(tags=["lessons"])
 
