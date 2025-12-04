@@ -99,12 +99,15 @@ function ExerciseCard({ exerciseId, exerciseTitle, exerciseType, exerciseProgres
   // To skip the id issue
   console.log(exerciseId);
   return (
-    <div className="bg-blue-950 mb-2 pr-5 pl-5 rounded-2xl overflow-hidden">
-      <h2>{exerciseTitle}</h2>
-      <p>{mockExerciseType[exerciseType]}</p>
-      {/* <div className='progressBar'> */}
-      <progress value={exerciseProgress} max="100"></progress>
-      {/* </div> */}
+    <div className="flex flex-col mb-4">
+      <div className="bg-blue-950 pr-5 pl-5 pt-2 pb-2 rounded-t-xl flex items-center">
+        <div>
+          <h1 className="text-2xl">{exerciseTitle}</h1>
+          <p className="text-sm">{mockExerciseType[exerciseType]}</p>
+        </div>
+        <div className="ml-auto p-2 bg-black rounded-xl">{exerciseProgress > 0 ? 'Continue' : 'ARROW'}</div>
+      </div>
+      <progress value={exerciseProgress} max="100" className="rounded-b-xl object-fill h-2.5"></progress>
     </div>
   );
 }
@@ -116,9 +119,8 @@ export default function LessonOverview() {
   return (
     <div>
       <TitleBar lessonTitle={data.lessonTitle} />
-      (Borders for visualization)
       <div className="flex flex-col max-w-9/10 ml-auto mr-auto mt-10">
-        <div className="flex flex-col p-2 border border-amber-50">
+        <div className="flex flex-col p-2">
           <div>
             <div className="Theme text-3xl">{data.lessonTheme}</div>
             <div className="Title text-2xl">{data.lessonTitle}</div>
@@ -133,8 +135,7 @@ export default function LessonOverview() {
             />
           </div>
         </div>
-        <div className="pl-5 pr-5 pt-2 pb-2 border border-amber-50">
-          <div>These are your exercises:</div>
+        <div className="pt-2 pb-2">
           <div>
             {data.lessonExercises && (
               <ul style={{ marginTop: '1rem' }}>
