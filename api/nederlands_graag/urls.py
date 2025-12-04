@@ -18,7 +18,7 @@ Including another URLconf
 from debug_toolbar.toolbar import debug_toolbar_urls  # type: ignore
 from django.contrib import admin
 from django.http import HttpRequest
-from django.urls import path
+from django.urls import include, path
 from ninja import NinjaAPI
 
 api = NinjaAPI()
@@ -32,4 +32,6 @@ def hello(request: HttpRequest) -> dict[str, str]:
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/", api.urls),
+    path("api/auth/", include("dj_rest_auth.urls")),
+    path("api/auth/registration/", include("dj_rest_auth.registration.urls")),
 ] + debug_toolbar_urls()
