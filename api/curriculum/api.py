@@ -1,17 +1,25 @@
-from typing import List, cast
+from typing import List, Optional
 
+from django.db import models
 from django.db.models import Prefetch, QuerySet
 from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
 from ninja import Router
+from ninja.errors import HttpError
 from ninja.pagination import paginate
+from users.models import Learner
 
-from .models import Lesson, Theme
-from .schemas import LessonOut, ThemeOut, ThemeWithLessonsOut
+from .models import Lesson, LessonProgress, Theme, ThemeProgress
+from .schemas import (
+    LESSON_PREVIEW_LIMIT,
+    LessonOut,
+    LessonSearchOut,
+    ThemeOut,
+    ThemeWithLessonsOut,
+    ThemeWithProgressOut,
+)
 
 curriculum_router = Router(tags=["curriculum"])
-
-LESSON_PREVIEW_LIMIT = 5
 
 
 @curriculum_router.get(
@@ -28,15 +36,40 @@ def get_curriculum(request: HttpRequest) -> List[ThemeWithLessonsOut]:
     themes = Theme.objects.filter(is_published=True).prefetch_related(
         Prefetch("lessons", queryset=Lesson.objects.filter(is_published=True))
     )
-    return [
-        ThemeWithLessonsOut(
-            id=theme.id,
-            title=theme.title,
-            description=theme.description,
-            lessons=cast(list[LessonOut], list(theme.lessons.all()[:5])),
-        )
-        for theme in themes
-    ]
+    return list(themes)
+
+
+@curriculum_router.get(
+    "with-progress",
+    response=List[ThemeWithProgressOut],
+    summary="Get curriculum overview with user progress",
+)
+@paginate()
+def get_curriculum_with_progress(
+    request: HttpRequest,
+) -> List[ThemeWithProgressOut]:
+    # TODO: Should come from auth
+    learner = Learner.objects.first()
+
+    themes = Theme.objects.filter(is_published=True).prefetch_related(
+        Prefetch(
+            "progress",
+            queryset=ThemeProgress.objects.filter(learner=learner),
+            to_attr="user_progress",
+        ),
+        Prefetch(
+            "lessons",
+            queryset=Lesson.objects.filter(is_published=True).prefetch_related(
+                Prefetch(
+                    "progress",
+                    queryset=LessonProgress.objects.filter(learner=learner),
+                    to_attr="user_progress",
+                )
+            ),
+        ),
+    )
+
+    return list(themes)
 
 
 @curriculum_router.get(
@@ -45,16 +78,57 @@ def get_curriculum(request: HttpRequest) -> List[ThemeWithLessonsOut]:
     summary="Get all themes",
 )
 @paginate()
-def list_themes(request: HttpRequest) -> QuerySet[Theme]:
+def get_themes(request: HttpRequest) -> QuerySet[Theme]:
     return Theme.objects.filter(is_published=True)
 
 
 @curriculum_router.get(
     "themes/{theme_id}/lessons",
     response=List[LessonOut],
-    summary="Get lessons for a theme",
+    summary="Get lessons for a specific theme",
 )
 @paginate()
 def get_theme_lessons(request: HttpRequest, theme_id: int) -> QuerySet[Lesson]:
     theme = get_object_or_404(Theme, id=theme_id, is_published=True)
     return theme.lessons.filter(is_published=True)
+
+
+@curriculum_router.get(
+    "lessons/search",
+    response=List[LessonSearchOut],
+    summary="Search lessons by title or description",
+)
+@paginate()
+def search_lessons(
+    request: HttpRequest,
+    q: str,
+    language_level: Optional[str] = None,
+) -> List[LessonSearchOut]:
+    # TODO: Should come from auth
+    learner = Learner.objects.first()
+
+    q = q.strip()
+    if not q:
+        raise HttpError(422, "Search query cannot be empty")
+
+    lessons = (
+        Lesson.objects.filter(is_published=True)
+        .filter(
+            models.Q(title__icontains=q) | models.Q(description__icontains=q)
+        )
+        .select_related("theme")
+        .prefetch_related(
+            Prefetch(
+                "progress",
+                queryset=LessonProgress.objects.filter(learner=learner),
+                to_attr="user_progress",
+            )
+        )
+    )
+
+    # Because QuerySets are lazy (query is not executed until the result is
+    # used), we can chain the filters.
+    if language_level:
+        lessons = lessons.filter(language_level=language_level)
+
+    return list(lessons)

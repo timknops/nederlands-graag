@@ -23,6 +23,16 @@ class Theme(models.Model):
     def __str__(self) -> str:
         return self.title
 
+    def get_progress(self) -> int:
+        """Requires prefetch with to_attr='user_progress'."""
+        p = getattr(self, "user_progress", None)
+        return p[0].progress if p else 0
+
+    def get_completed(self) -> bool:
+        """Requires prefetch with to_attr='user_progress'."""
+        p = getattr(self, "user_progress", None)
+        return p[0].completed if p else False
+
 
 class Lesson(models.Model):
     title = models.CharField(max_length=255)
@@ -49,6 +59,16 @@ class Lesson(models.Model):
 
     def __str__(self) -> str:
         return f"{self.title} ({self.theme.title}) - {self.language_level}"
+
+    def get_progress(self) -> int:
+        """Requires prefetch with to_attr='user_progress'."""
+        p = getattr(self, "user_progress", None)
+        return p[0].progress if p else 0
+
+    def get_completed(self) -> bool:
+        """Requires prefetch with to_attr='user_progress'."""
+        p = getattr(self, "user_progress", None)
+        return p[0].completed if p else False
 
 
 class ThemeProgress(models.Model):
