@@ -19,19 +19,13 @@ export default defineConfig(
   reactPlugin.configs.flat['jsx-runtime'],
   eslintConfigPrettier,
 
-  globalIgnores([
-    'build/**',
-    '.react-router/**',
-    'node_modules/**',
-    'dist/**',
-    '*.config.{js,ts,mjs}',
-  ]),
+  globalIgnores(['build/**', '.react-router/**', 'node_modules/**', 'dist/**', '*.config.{js,ts,mjs}']),
 
   {
     settings: {
       react: {
         version: 'detect',
       },
-    }
+    },
   }
 );
