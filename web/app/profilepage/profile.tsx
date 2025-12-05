@@ -180,7 +180,7 @@ const ProfileSurveyPage = () => {
               </div>
             </div>
 
-            {/* question 4 */}
+            {/* vraag 4 */}
             <div className="card bg-base-200 shadow-sm">
               <div className="card-body py-3">
                 <p className="font-semibold text-sm">4. How does a spontaneous conversation in English feel for you?</p>
