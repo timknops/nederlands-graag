@@ -1,4 +1,4 @@
-export default function Lessons() {
+export default function Curriculum() {
   return (
     <section className="flex flex-col items-center justify-start pt-24 px-4">
       <h1 className="text-4xl font-semibold mb-6 text-center">Find your lesson</h1>
