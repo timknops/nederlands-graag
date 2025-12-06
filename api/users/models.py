@@ -1,0 +1,52 @@
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+
+
+class LanguageLevel(models.TextChoices):
+    A0 = "A0", "Elementary (A0)"
+    A1 = "A1", "Beginner (A1)"
+    A2 = "A2", "Pre-Intermediate (A2)"
+    B1 = "B1", "Intermediate (B1)"
+    B2 = "B2", "Upper-Intermediate (B2)"
+    C1 = "C1", "Advanced (C1)"
+    C2 = "C2", "Proficient (C2)"
+
+
+class LanguageChoice(models.TextChoices):
+    EN = "en", "English"
+    NL = "nl", "Dutch"
+    UA = "ua", "Ukrainian"
+
+
+class User(AbstractUser):
+    class UserRole(models.TextChoices):
+        LEARNER = "learner", "Learner"
+        TEACHER = "teacher", "Teacher"
+
+    role = models.CharField(
+        max_length=10, choices=UserRole.choices, default=UserRole.LEARNER
+    )
+    interface_language = models.CharField(
+        max_length=5, choices=LanguageChoice.choices, default=LanguageChoice.EN
+    )
+    native_language = models.CharField(
+        max_length=5, choices=LanguageChoice.choices, default=LanguageChoice.EN
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return self.username
+
+
+class Learner(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    language_level = models.CharField(
+        max_length=10, choices=LanguageLevel.choices, default=LanguageLevel.A0
+    )
+    level = models.FloatField(default=0.0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return self.user.username

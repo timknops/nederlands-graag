@@ -15,18 +15,15 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 
-from debug_toolbar.toolbar import debug_toolbar_urls  # type: ignore
+from curriculum.api import curriculum_router
+from debug_toolbar.toolbar import debug_toolbar_urls
 from django.contrib import admin
-from django.http import HttpRequest
 from django.urls import include, path
 from ninja import NinjaAPI
 
 api = NinjaAPI()
 
-
-@api.get("hello")
-def hello(request: HttpRequest) -> dict[str, str]:
-    return {"message": "Hello, world!"}
+api.add_router("curriculum", curriculum_router)
 
 
 urlpatterns = [

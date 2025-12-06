@@ -1,4 +1,14 @@
 {
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "vite": "^7.2.6"
+  },
+  "dependencies": {
+    "python": "^0.0.4"
+  }
+}
+
+{
   "dependencies": {
     "react-router-dom": "^6.30.2"
   }
