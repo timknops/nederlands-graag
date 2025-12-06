@@ -77,13 +77,15 @@ def get_curriculum_with_progress(
             .annotate(
                 sort_order=Case(
                     When(
-                        progress__learner=learner,
-                        progress__completed=True,
+                        pk__in=LessonProgress.objects.filter(
+                            learner=learner, completed=True
+                        ).values("lesson_id"),
                         then=Value(0),
                     ),
                     When(
-                        progress__learner=learner,
-                        progress__progress__gt=0,
+                        pk__in=LessonProgress.objects.filter(
+                            learner=learner, progress__gt=0
+                        ).values("lesson_id"),
                         then=Value(1),
                     ),
                     default=Value(2),

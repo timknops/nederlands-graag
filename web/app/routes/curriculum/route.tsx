@@ -1,5 +1,6 @@
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router';
 
 interface Lesson {
   id: number;
@@ -35,7 +36,7 @@ function LessonCard({ lesson }: { lesson: Lesson }) {
       </div>
       <div className="card-body p-4">
         <h3 className="card-title text-base">{lesson.title}</h3>
-        <p className="text-sm opacity-70 line-clamp-2">{lesson.description}</p>
+        <p className="text-sm text-base-content/60 line-clamp-2">{lesson.description}</p>
         <div className="card-actions items-center pt-2">
           <span className="badge badge-outline badge-sm">{lesson.language_level}</span>
           {lesson.completed && <span className="badge badge-success badge-sm">Complete</span>}
@@ -46,93 +47,114 @@ function LessonCard({ lesson }: { lesson: Lesson }) {
 }
 
 function ThemeRow({ theme }: { theme: Theme }) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
-
-  const updateScrollState = useCallback(() => {
-    if (!scrollRef.current) return;
-    const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-    setCanScrollLeft(scrollLeft > 0);
-    setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 1);
-  }, []);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [offset, setOffset] = useState(0);
+  const [maxOffset, setMaxOffset] = useState(0);
 
   useEffect(() => {
-    updateScrollState();
-    const el = scrollRef.current;
-    if (!el) return;
-    el.addEventListener('scroll', updateScrollState);
-    return () => el.removeEventListener('scroll', updateScrollState);
-  }, [updateScrollState]);
-
-  const smoothScroll = (element: HTMLElement, target: number, duration: number) => {
-    const start = element.scrollLeft;
-    const change = target - start;
-    const startTime = performance.now();
-    const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
-    const animateScroll = (currentTime: number) => {
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      element.scrollLeft = start + change * easeOutCubic(progress);
-      if (progress < 1) {
-        requestAnimationFrame(animateScroll);
-      }
+    const updateMaxOffset = () => {
+      if (!containerRef.current || !trackRef.current) return;
+      const containerWidth = containerRef.current.clientWidth;
+      const trackWidth = trackRef.current.scrollWidth;
+      setMaxOffset(Math.max(0, trackWidth - containerWidth));
     };
-    requestAnimationFrame(animateScroll);
-  };
+    updateMaxOffset();
+    window.addEventListener('resize', updateMaxOffset);
+    return () => window.removeEventListener('resize', updateMaxOffset);
+  }, [theme.lessons]);
 
   const scroll = (direction: 'left' | 'right') => {
-    if (!scrollRef.current) return;
-    const scrollAmount = 720;
-    const target = scrollRef.current.scrollLeft + (direction === 'left' ? -scrollAmount : scrollAmount);
-    smoothScroll(scrollRef.current, target, 300);
+    const firstCard = trackRef.current?.firstElementChild as HTMLElement | null;
+    const cardWidth = firstCard?.offsetWidth ?? 224;
+    const gap = 16; // gap-4
+    const cardStep = cardWidth + gap;
+
+    // Scroll by container width, but snap to card boundaries
+    const containerWidth = containerRef.current?.clientWidth ?? 800;
+    const cardsToScroll = Math.floor(containerWidth / cardStep);
+    const scrollAmount = cardsToScroll * cardStep;
+
+    setOffset((prev) => {
+      const next = direction === 'left' ? prev - scrollAmount : prev + scrollAmount;
+      return Math.max(0, Math.min(next, maxOffset));
+    });
   };
+
+  const canScrollLeft = offset > 0;
+  const canScrollRight = offset < maxOffset;
 
   return (
     <section>
-      <h2 className="text-xl font-semibold pb-3">{theme.title}</h2>
+      {/* px-12 = w-10 button + gap-2 to align with lessons */}
+      <div className="flex justify-between items-center pb-3 px-12">
+        <h2 className="text-xl font-semibold">{theme.title}</h2>
+        {/* TODO: Fix wherever this goes */}
+        <Link to={`/curriculum/themes/${theme.id}`} className="link link-hover flex items-center gap-1 text-sm">
+          View all
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="size-4">
+            <path
+              fillRule="evenodd"
+              d="M16.28 11.47a.75.75 0 0 1 0 1.06l-7.5 7.5a.75.75 0 0 1-1.06-1.06L14.69 12 7.72 5.03a.75.75 0 0 1 1.06-1.06l7.5 7.5Z"
+              clipRule="evenodd"
+            />
+          </svg>
+        </Link>
+      </div>
 
       <div className="flex items-stretch gap-2">
         {/* Left arrow */}
-        {canScrollLeft && (
-          <button
-            onClick={() => scroll('left')}
-            className="w-10 shrink-0 flex items-center justify-center bg-base-200 hover:bg-base-300 rounded transition-colors cursor-pointer"
-            aria-label="Scroll left"
+        <button
+          onClick={() => scroll('left')}
+          className={`group w-10 shrink-0 flex items-center justify-center hover:bg-base-200 rounded transition-colors cursor-pointer ${
+            canScrollLeft ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
+          aria-label="Scroll left"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            className="size-8 transition-transform group-hover:scale-125"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="size-6">
-              <path
-                fillRule="evenodd"
-                d="M7.72 12.53a.75.75 0 0 1 0-1.06l7.5-7.5a.75.75 0 1 1 1.06 1.06L9.31 12l6.97 6.97a.75.75 0 1 1-1.06 1.06l-7.5-7.5Z"
-                clipRule="evenodd"
-              />
-            </svg>
-          </button>
-        )}
+            <path
+              fillRule="evenodd"
+              d="M7.72 12.53a.75.75 0 0 1 0-1.06l7.5-7.5a.75.75 0 1 1 1.06 1.06L9.31 12l6.97 6.97a.75.75 0 1 1-1.06 1.06l-7.5-7.5Z"
+              clipRule="evenodd"
+            />
+          </svg>
+        </button>
 
         {/* Lessons container */}
-        <div ref={scrollRef} className="flex gap-4 overflow-hidden">
-          {theme.lessons.map((lesson) => (
-            <LessonCard key={lesson.id} lesson={lesson} />
-          ))}
+        <div ref={containerRef} className="overflow-hidden">
+          <div ref={trackRef} className="flex gap-4 carousel-track" style={{ transform: `translateX(-${offset}px)` }}>
+            {theme.lessons.map((lesson) => (
+              <LessonCard key={lesson.id} lesson={lesson} />
+            ))}
+          </div>
         </div>
 
         {/* Right arrow */}
-        {canScrollRight && (
-          <button
-            onClick={() => scroll('right')}
-            className="w-10 shrink-0 flex items-center justify-center bg-base-200 hover:bg-base-300 rounded transition-colors cursor-pointer"
-            aria-label="Scroll right"
+        <button
+          onClick={() => scroll('right')}
+          className={`group w-10 shrink-0 flex items-center justify-center hover:bg-base-200 rounded transition-colors cursor-pointer ${
+            canScrollRight ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
+          aria-label="Scroll right"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            className="size-8 transition-transform group-hover:scale-125"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="size-6">
-              <path
-                fillRule="evenodd"
-                d="M16.28 11.47a.75.75 0 0 1 0 1.06l-7.5 7.5a.75.75 0 0 1-1.06-1.06L14.69 12 7.72 5.03a.75.75 0 0 1 1.06-1.06l7.5 7.5Z"
-                clipRule="evenodd"
-              />
-            </svg>
-          </button>
-        )}
+            <path
+              fillRule="evenodd"
+              d="M16.28 11.47a.75.75 0 0 1 0 1.06l-7.5 7.5a.75.75 0 0 1-1.06-1.06L14.69 12 7.72 5.03a.75.75 0 0 1 1.06-1.06l7.5 7.5Z"
+              clipRule="evenodd"
+            />
+          </svg>
+        </button>
       </div>
     </section>
   );
