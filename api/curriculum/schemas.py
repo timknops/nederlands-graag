@@ -3,7 +3,7 @@ from typing import List
 from curriculum.models import Lesson, Theme
 from ninja import ModelSchema
 
-LESSON_PREVIEW_LIMIT = 5
+LESSON_PREVIEW_LIMIT = 30
 
 
 class LessonOut(ModelSchema):

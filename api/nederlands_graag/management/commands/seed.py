@@ -1,3 +1,5 @@
+import random
+
 from curriculum.factories import (
     LessonFactory,
     LessonProgressFactory,
@@ -18,7 +20,7 @@ from users.models import Learner, User
 
 NUM_THEMES = 5
 NUM_UNPUBLISHED_THEMES = 2
-LESSONS_PER_THEME = 10
+LESSONS_PER_THEME = 30
 UNPUBLISHED_LESSONS_PER_THEME = 2
 NUM_LEARNERS = 3
 
@@ -112,8 +114,37 @@ class Command(BaseCommand):
     ) -> None:
         self.stdout.write("Creating progress for learners...")
         for learner in learners:
+            # Progress for first 3 themes
             for theme in themes[:3]:
                 ThemeProgressFactory(learner=learner, theme=theme)
 
-            for lesson in lessons[:8]:
-                LessonProgressFactory(learner=learner, lesson=lesson)
+            # Get lessons from first 3 themes only
+            themes_with_progress = themes[:3]
+            lessons_in_themes = [
+                lesson
+                for lesson in lessons
+                if lesson.theme in themes_with_progress
+            ]
+
+            # Add progress to ~40% of lessons in those themes
+            lessons_to_progress = random.sample(
+                lessons_in_themes, k=min(len(lessons_in_themes), 25)
+            )
+
+            for i, lesson in enumerate(lessons_to_progress):
+                # First 5 lessons are completed
+                if i < 5:
+                    LessonProgressFactory(
+                        learner=learner,
+                        lesson=lesson,
+                        progress=100,
+                        completed=True,
+                    )
+                else:
+                    # Rest have random progress (not completed)
+                    LessonProgressFactory(
+                        learner=learner,
+                        lesson=lesson,
+                        progress=random.randint(10, 90),
+                        completed=False,
+                    )

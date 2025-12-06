@@ -1,7 +1,14 @@
 from typing import List, Optional
 
 from django.db import models
-from django.db.models import Prefetch, QuerySet
+from django.db.models import (
+    Case,
+    IntegerField,
+    Prefetch,
+    QuerySet,
+    Value,
+    When,
+)
 from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
 from ninja import Router
@@ -59,13 +66,31 @@ def get_curriculum_with_progress(
         ),
         Prefetch(
             "lessons",
-            queryset=Lesson.objects.filter(is_published=True).prefetch_related(
+            queryset=Lesson.objects.filter(is_published=True)
+            .prefetch_related(
                 Prefetch(
                     "progress",
                     queryset=LessonProgress.objects.filter(learner=learner),
                     to_attr="user_progress",
                 )
-            ),
+            )
+            .annotate(
+                sort_order=Case(
+                    When(
+                        progress__learner=learner,
+                        progress__completed=True,
+                        then=Value(0),
+                    ),
+                    When(
+                        progress__learner=learner,
+                        progress__progress__gt=0,
+                        then=Value(1),
+                    ),
+                    default=Value(2),
+                    output_field=IntegerField(),
+                )
+            )
+            .order_by("sort_order", "order"),
         ),
     )
 
