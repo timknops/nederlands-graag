@@ -18,9 +18,9 @@ from django.core.management.base import BaseCommand
 from users.factories import AdminFactory, LearnerFactory
 from users.models import Learner, User
 
-NUM_THEMES = 5
+NUM_THEMES = 10
 NUM_UNPUBLISHED_THEMES = 2
-LESSONS_PER_THEME = 30
+LESSONS_PER_THEME = 50
 UNPUBLISHED_LESSONS_PER_THEME = 2
 NUM_LEARNERS = 3
 

@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import type { Lesson } from 'types/curriculum';
+import type { Lesson } from '~/types/curriculum';
 
 export default function LessonCard({ lesson }: { lesson: Lesson }) {
   return (

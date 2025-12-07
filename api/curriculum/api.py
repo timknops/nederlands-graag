@@ -54,9 +54,53 @@ def get_curriculum(request: HttpRequest) -> List[ThemeWithLessonsOut]:
 @paginate()
 def get_curriculum_with_progress(
     request: HttpRequest,
+    language_level: Optional[str] = None,
+    hide_completed: bool = False,
 ) -> List[ThemeWithProgressOut]:
     # TODO: Should come from auth
     learner = Learner.objects.first()
+
+    # Build the lessons queryset with filters
+    lessons_qs = Lesson.objects.filter(is_published=True)
+
+    if language_level:
+        lessons_qs = lessons_qs.filter(language_level=language_level)
+
+    if hide_completed:
+        completed_lesson_ids = LessonProgress.objects.filter(
+            learner=learner, completed=True
+        ).values_list("lesson_id", flat=True)
+        lessons_qs = lessons_qs.exclude(pk__in=completed_lesson_ids)
+
+    # Add progress prefetch and sorting
+    lessons_qs = (
+        lessons_qs.prefetch_related(
+            Prefetch(
+                "progress",
+                queryset=LessonProgress.objects.filter(learner=learner),
+                to_attr="user_progress",
+            )
+        )
+        .annotate(
+            sort_order=Case(
+                When(
+                    pk__in=LessonProgress.objects.filter(
+                        learner=learner, completed=True
+                    ).values("lesson_id"),
+                    then=Value(0),
+                ),
+                When(
+                    pk__in=LessonProgress.objects.filter(
+                        learner=learner, progress__gt=0
+                    ).values("lesson_id"),
+                    then=Value(1),
+                ),
+                default=Value(2),
+                output_field=IntegerField(),
+            )
+        )
+        .order_by("sort_order", "order")
+    )
 
     themes = Theme.objects.filter(is_published=True).prefetch_related(
         Prefetch(
@@ -64,36 +108,7 @@ def get_curriculum_with_progress(
             queryset=ThemeProgress.objects.filter(learner=learner),
             to_attr="user_progress",
         ),
-        Prefetch(
-            "lessons",
-            queryset=Lesson.objects.filter(is_published=True)
-            .prefetch_related(
-                Prefetch(
-                    "progress",
-                    queryset=LessonProgress.objects.filter(learner=learner),
-                    to_attr="user_progress",
-                )
-            )
-            .annotate(
-                sort_order=Case(
-                    When(
-                        pk__in=LessonProgress.objects.filter(
-                            learner=learner, completed=True
-                        ).values("lesson_id"),
-                        then=Value(0),
-                    ),
-                    When(
-                        pk__in=LessonProgress.objects.filter(
-                            learner=learner, progress__gt=0
-                        ).values("lesson_id"),
-                        then=Value(1),
-                    ),
-                    default=Value(2),
-                    output_field=IntegerField(),
-                )
-            )
-            .order_by("sort_order", "order"),
-        ),
+        Prefetch("lessons", queryset=lessons_qs),
     )
 
     return list(themes)

@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect } from 'react';
 import { Link } from 'react-router';
-import type { Theme } from 'types/curriculum';
+import type { Theme } from '~/types/curriculum';
 import LessonCard from './Lessoncard';
 import ScrollButton from './ScrollButton';
 
