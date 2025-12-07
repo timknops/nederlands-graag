@@ -27,7 +27,7 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
-      await registerUser(email, password);
+      await registerUser(username, email, password);
       const data = await loginUser(email, password);
       login(data.key);
       navigate('/dashboard');
