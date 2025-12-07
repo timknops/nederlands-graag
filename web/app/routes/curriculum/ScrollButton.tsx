@@ -10,7 +10,7 @@ export default function ScrollButton({
   return (
     <button
       onClick={onClick}
-      className={`group w-10 shrink-0 flex items-center justify-center hover:bg-base-200 rounded transition-colors cursor-pointer ${
+      className={`group w-10 mt-4 shrink-0 flex items-center justify-center hover:bg-base-200 rounded transition-colors cursor-pointer ${
         visible ? 'opacity-100' : 'opacity-0 pointer-events-none'
       }`}
       aria-label={`Scroll ${direction}`}

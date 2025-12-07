@@ -45,7 +45,7 @@ export default function ThemeRow({ theme }: { theme: Theme }) {
   return (
     <section>
       {/* px-12 = w-10 button + gap-2 to align with lessons */}
-      <div className="flex justify-between items-center pb-3 px-12">
+      <div className="flex justify-between items-center px-12">
         <h2 className="text-xl font-semibold">{theme.title}</h2>
         {/* TODO: Fix wherever this goes */}
         <Link to={`/curriculum/themes/${theme.id}`} className="link link-hover flex items-center gap-1 text-sm">
@@ -65,7 +65,11 @@ export default function ThemeRow({ theme }: { theme: Theme }) {
 
         {/* Lessons container */}
         <div ref={containerRef} className="overflow-hidden">
-          <div ref={trackRef} className="flex gap-4 carousel-track" style={{ transform: `translateX(-${offset}px)` }}>
+          <div
+            ref={trackRef}
+            className="flex gap-4 carousel-track pt-4"
+            style={{ transform: `translateX(-${offset}px)` }}
+          >
             {theme.lessons.map((lesson) => (
               <LessonCard key={lesson.id} lesson={lesson} />
             ))}

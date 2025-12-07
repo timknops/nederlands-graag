@@ -37,8 +37,28 @@ export default function Curriculum() {
       </section>
 
       {isLoading && (
-        <div className="flex justify-center p-8">
-          <span className="loading loading-spinner loading-lg" />
+        <div className="flex flex-col gap-8">
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="px-12">
+              {/* Theme title skeleton */}
+              <div className="skeleton h-6 w-48 mb-4" />
+              {/* Lesson cards skeleton */}
+              <div className="flex gap-4 overflow-hidden">
+                {[...Array(12)].map((_, j) => (
+                  <div key={j} className="w-56 shrink-0 first:ml-0">
+                    <div className="skeleton h-32 w-full rounded-none rounded-t-box" />
+                    <div className="skeleton h-2 w-full rounded-none" />
+                    <div className="bg-base-200 rounded-b-box p-4 flex flex-col gap-3">
+                      <div className="skeleton h-4 w-3/4" />
+                      <div className="skeleton h-3 w-full" />
+                      <div className="skeleton h-3 w-2/3" />
+                      <div className="skeleton h-5 w-12 mt-1" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
