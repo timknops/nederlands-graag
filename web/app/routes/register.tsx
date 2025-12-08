@@ -30,7 +30,7 @@ export default function RegisterPage() {
       await registerUser(username, email, password);
       const data = await loginUser(email, password);
       login(data.key);
-      navigate('/dashboard');
+      navigate('/');
     } catch (err: unknown) {
       if (err instanceof Error) {
         setError(err.message || 'Er ging iets mis tijdens registreren');
@@ -62,7 +62,6 @@ export default function RegisterPage() {
                   className="input input-bordered input-sm w-full bg-base-100"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="(optioneel / alleen UI)"
                 />
               </div>
 

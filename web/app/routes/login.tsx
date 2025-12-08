@@ -22,7 +22,7 @@ export default function LoginPage() {
     try {
       const data = await loginUser(email, password);
       login(data.key);
-      navigate('/dashboard');
+      navigate('/');
     } catch (err: unknown) {
       if (err instanceof Error) {
         setError(err.message || 'Onjuiste inloggegevens');
@@ -42,16 +42,18 @@ export default function LoginPage() {
         <div className="flex justify-center">
           <div className="bg-base-200 w-full max-w-sm p-8">
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Username veld – alleen voor design, niet gebruikt */}
-              <div className="form-control">
-                <label className="label" htmlFor="login-username">
-                  <span className="label-text text-xs">Username</span>
+              {/* Email veld */}
+              <div className="form-control mt-2">
+                <label className="label" htmlFor="login-email">
+                  <span className="label-text text-xs">E-mail</span>
                 </label>
                 <input
-                  id="login-username"
-                  type="text"
+                  id="login-email"
+                  type="email"
                   className="input input-bordered input-sm w-full bg-base-100"
-                  placeholder="(optioneel voor nu)"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
                 />
               </div>
 
@@ -74,21 +76,6 @@ export default function LoginPage() {
                 <button type="button" className="btn btn-link btn-xs no-underline text-xs p-0">
                   Forgot password?
                 </button>
-              </div>
-
-              {/* E-mail veld (wordt echt gebruikt voor login) */}
-              <div className="form-control mt-2">
-                <label className="label" htmlFor="login-email">
-                  <span className="label-text text-xs">E-mail</span>
-                </label>
-                <input
-                  id="login-email"
-                  type="email"
-                  className="input input-bordered input-sm w-full bg-base-100"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
               </div>
 
               {error && (
