@@ -48,7 +48,8 @@ export default function ThemeRow({ theme }: { theme: Theme }) {
       <div className="flex justify-between items-center px-12">
         <h2 className="text-xl font-semibold">{theme.title}</h2>
         {/* TODO: Fix wherever this goes */}
-        <Link to={`/curriculum/themes/${theme.id}`} className="link link-hover flex items-center gap-1 text-sm">
+        {/* <Link to={`/curriculum/themes/${theme.id}`} className="link link-hover flex items-center gap-1 text-sm"> */}
+        <Link to={`/this/is/a/test`} className="link link-hover flex items-center gap-1 text-sm">
           View all
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="size-4">
             <path
