@@ -1,4 +1,30 @@
-export default function SearchBar() {
+import { useEffect, useState } from 'react';
+
+interface SearchBarProps {
+  value: string;
+  onChange: (value: string) => void;
+  debounceMs?: number;
+}
+
+export default function SearchBar({ value, onChange, debounceMs = 300 }: SearchBarProps) {
+  const [localValue, setLocalValue] = useState(value);
+
+  // Sync local value when external value changes (e.g., URL params)
+  useEffect(() => {
+    setLocalValue(value);
+  }, [value]);
+
+  // Debounce the onChange callback
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (localValue !== value) {
+        onChange(localValue);
+      }
+    }, debounceMs);
+
+    return () => clearTimeout(timer);
+  }, [localValue, value, onChange, debounceMs]);
+
   return (
     <label className="input input-lg flex-1" htmlFor="lesson-search">
       <span className="sr-only">Search lessons</span>
@@ -14,7 +40,13 @@ export default function SearchBar() {
           clipRule="evenodd"
         />
       </svg>
-      <input id="lesson-search" type="search" placeholder="Search lessons..." />
+      <input
+        id="lesson-search"
+        type="search"
+        placeholder="Search lessons..."
+        value={localValue}
+        onChange={(e) => setLocalValue(e.target.value)}
+      />
     </label>
   );
 }
