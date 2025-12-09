@@ -12,7 +12,6 @@ from django.db.models import (
 from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
 from ninja import Router
-from ninja.errors import HttpError
 from ninja.pagination import paginate
 from users.models import LanguageLevel, Learner
 
@@ -27,26 +26,22 @@ from .schemas import (
 
 curriculum_router = Router(tags=["curriculum"])
 
-MIN_SEARCH_QUERY_LENGTH = 2
-
 # Needed for type inference in filter_by_language_level and
 # exclude_completed_lessons
 _LessonQS = TypeVar("_LessonQS", bound=QuerySet[Lesson])
 
 
 def filter_by_language_level(
-    queryset: _LessonQS, language_level: LanguageLevel
+    qs: _LessonQS, language_level: LanguageLevel
 ) -> _LessonQS:
-    return queryset.filter(language_level=language_level)
+    return qs.filter(language_level=language_level)
 
 
-def exclude_completed_lessons(
-    queryset: _LessonQS, learner: Learner
-) -> _LessonQS:
+def exclude_completed_lessons(qs: _LessonQS, learner: Learner) -> _LessonQS:
     completed_lesson_ids = LessonProgress.objects.filter(
         learner=learner, completed=True
     ).values_list("lesson_id", flat=True)
-    return queryset.exclude(pk__in=completed_lesson_ids)
+    return qs.exclude(pk__in=completed_lesson_ids)
 
 
 @curriculum_router.get(
@@ -160,12 +155,6 @@ def search_lessons(
     learner = Learner.objects.first()
 
     q = q.strip()
-    if len(q) < MIN_SEARCH_QUERY_LENGTH:
-        raise HttpError(
-            422,
-            f"Search query must be at least "
-            f"{MIN_SEARCH_QUERY_LENGTH} characters",
-        )
 
     lessons = (
         Lesson.objects.filter(is_published=True)
