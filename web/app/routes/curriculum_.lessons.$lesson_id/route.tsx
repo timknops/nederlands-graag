@@ -95,19 +95,29 @@ function TitleBar({ lessonTitle }: { lessonTitle: string }) {
   );
 }
 
+// TODO: Make this look a little nicer (code wise)
 function ExerciseCard({ exerciseId, exerciseTitle, exerciseType, exerciseProgress }: Exercise) {
   // To skip the id issue
   console.log(exerciseId);
   return (
-    <div className="flex flex-col mb-4">
-      <div className="bg-blue-950 pr-5 pl-5 pt-2 pb-2 rounded-t-xl flex items-center">
+    <div className="flex flex-col mb-4 rounded-xl overflow-hidden">
+      <div className="bg-gray-200 pr-5 pl-5 pt-2 pb-2 flex items-center">
         <div>
           <h1 className="text-2xl">{exerciseTitle}</h1>
           <p className="text-sm">{mockExerciseType[exerciseType]}</p>
         </div>
-        <div className="ml-auto p-2 bg-black rounded-xl">{exerciseProgress > 0 ? 'Continue' : 'ARROW'}</div>
+        <div className="ml-auto p-2 bg-gray-300 rounded-xl">{exerciseProgress > 0 ? 'Continue' : 'ARROW'}</div>
       </div>
-      <progress value={exerciseProgress} max="100" className="rounded-b-xl object-fill h-2.5"></progress>
+      <div className="bg-gray-300">
+        <div
+          className="bg-green-500 h-1.5"
+          style={{
+            width: exerciseProgress <= 0 ? 0 : exerciseProgress + '%',
+          }}
+        ></div>
+        <div></div>
+      </div>
+      {/* <progress value={exerciseProgress} max="100" className="rounded-b-xl bg-gray-300  object-fill h-2.5"></progress> */}
     </div>
   );
 }
