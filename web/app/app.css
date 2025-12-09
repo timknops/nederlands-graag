@@ -7,11 +7,17 @@
     'Noto Color Emoji';
 }
 
-html,
-body {
-  @apply bg-white dark:bg-gray-950;
+/* Hide scrollbar for horizontal scroll containers */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
 
-  @media (prefers-color-scheme: dark) {
-    color-scheme: dark;
-  }
+/* Smooth horizontal scroll using transform */
+.carousel-track {
+  transition: transform 400ms cubic-bezier(0.25, 0.1, 0.25, 1);
+  will-change: transform;
 }
