@@ -24,7 +24,7 @@ export default function FilterButton({
         type="button"
         className={`btn btn-lg btn-square ${hasActiveFilters ? 'btn-primary' : 'btn-soft'}`}
       >
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -32,14 +32,14 @@ export default function FilterButton({
           />
         </svg>
       </button>
-      <div className="dropdown-content z-10 mt-2 shadow-xl bg-base-100 rounded-xl w-56 border border-base-300">
-        <div className="px-3 py-2 border-b border-base-300">
-          <span className="text-xs font-medium uppercase tracking-wide text-base-content/50">Filters</span>
+      <div className="dropdown-content bg-base-100 border-base-300 z-10 mt-2 w-56 rounded-xl border shadow-xl">
+        <div className="border-base-300 border-b px-3 py-2">
+          <span className="text-base-content/50 text-xs font-medium tracking-wide uppercase">Filters</span>
         </div>
 
-        <div className="p-3 flex flex-col gap-4">
+        <div className="flex flex-col gap-4 p-3">
           <div>
-            <span className="text-sm font-medium mb-1.5 block">Level</span>
+            <span className="mb-1.5 block text-sm font-medium">Level</span>
             <select
               className="select select-bordered select-sm w-full"
               value={languageLevel}
@@ -54,7 +54,7 @@ export default function FilterButton({
             </select>
           </div>
 
-          <label className="flex items-center justify-between cursor-pointer">
+          <label className="flex cursor-pointer items-center justify-between">
             <span className="text-sm font-medium">Hide completed</span>
             <input
               type="checkbox"

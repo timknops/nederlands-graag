@@ -8,7 +8,7 @@ export default function FilterBadge({ label, onClear }: FilterBadgeProps) {
     <button
       type="button"
       onClick={onClear}
-      className="badge badge-primary badge-soft badge-lg gap-1 cursor-pointer hover:badge-error transition-colors"
+      className="badge badge-primary badge-soft badge-lg hover:badge-error cursor-pointer gap-1 transition-colors"
     >
       {label}
       <svg className="size-[1em]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>

@@ -32,7 +32,7 @@ export default function SearchBar({ value, onChange, debounceMs = 300 }: SearchB
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 24 24"
         fill="currentColor"
-        className="w-6 h-6 mr-2 opacity-50"
+        className="mr-2 h-6 w-6 opacity-50"
       >
         <path
           fillRule="evenodd"

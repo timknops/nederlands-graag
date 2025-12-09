@@ -5,20 +5,20 @@ export default function SearchResultCard({ lesson }: { lesson: LessonSearchResul
   return (
     <Link
       to={`/curriculum/lessons/${lesson.id}`}
-      className="card card-side bg-base-200 overflow-hidden transition-all duration-200 hover:-translate-y-1 hover:bg-base-300"
+      className="card card-side bg-base-200 hover:bg-base-300 overflow-hidden transition-all duration-200 hover:-translate-y-1"
     >
-      <figure className="relative shrink-0 w-40 sm:w-48">
+      <figure className="relative w-40 shrink-0 sm:w-48">
         <img
           src={`https://picsum.photos/seed/${lesson.id}/192/128`}
           alt=""
-          className={`w-full h-full object-cover transition-all duration-300 ${lesson.completed ? 'brightness-30' : ''}`}
+          className={`h-full w-full object-cover transition-all duration-300 ${lesson.completed ? 'brightness-30' : ''}`}
         />
 
         {lesson.completed && (
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className="w-10 h-10 rounded-full bg-base-100 backdrop-blur-sm flex items-center justify-center shadow-lg">
+            <div className="bg-base-100 flex h-10 w-10 items-center justify-center rounded-full shadow-lg backdrop-blur-sm">
               <svg
-                className="w-5 h-5 text-success"
+                className="text-success h-5 w-5"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -31,18 +31,18 @@ export default function SearchResultCard({ lesson }: { lesson: LessonSearchResul
         )}
       </figure>
 
-      <div className="flex-1 flex flex-col">
-        <div className="card-body p-4 justify-center flex-1">
-          <span className="text-xs text-base-content/50 uppercase tracking-wide">{lesson.theme.title}</span>
+      <div className="flex flex-1 flex-col">
+        <div className="card-body flex-1 justify-center p-4">
+          <span className="text-base-content/50 text-xs tracking-wide uppercase">{lesson.theme.title}</span>
           <h3 className="card-title text-base">{lesson.title}</h3>
-          <p className="text-sm text-base-content/60 line-clamp-2">{lesson.description}</p>
+          <p className="text-base-content/60 line-clamp-2 text-sm">{lesson.description}</p>
           <div className="card-actions items-center pt-1">
             <span className="badge badge-outline badge-sm">{lesson.language_level}</span>
           </div>
         </div>
         {/* Progress bar at the bottom of the info section */}
-        <div className="h-1.5 bg-base-300">
-          <div className="h-full bg-success" style={{ width: `${lesson.progress}%` }} />
+        <div className="bg-base-300 h-1.5">
+          <div className="bg-success h-full" style={{ width: `${lesson.progress}%` }} />
         </div>
       </div>
     </Link>
