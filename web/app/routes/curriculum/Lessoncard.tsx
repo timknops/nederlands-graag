@@ -13,7 +13,7 @@ export default function LessonCard({ lesson }: { lesson: Lesson }) {
           alt=""
           className={`w-full h-32 object-cover transition-all duration-300 ${lesson.completed ? 'brightness-30' : ''}`}
         />
-        {/* Centered checkmark overlay */}
+
         {lesson.completed && (
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="w-12 h-12 rounded-full bg-base-100 backdrop-blur-sm flex items-center justify-center shadow-lg">

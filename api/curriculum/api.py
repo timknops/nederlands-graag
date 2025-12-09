@@ -145,6 +145,7 @@ def search_lessons(
     request: HttpRequest,
     q: str,
     language_level: Optional[str] = None,
+    hide_completed: bool = False,
 ) -> List[LessonSearchOut]:
     # TODO: Should come from auth
     learner = Learner.objects.first()
@@ -168,8 +169,12 @@ def search_lessons(
         )
     )
 
-    # Because QuerySets are lazy (query is not executed until the result is
-    # used), we can chain the filters.
+    if hide_completed:
+        completed_lesson_ids = LessonProgress.objects.filter(
+            learner=learner, completed=True
+        ).values_list("lesson_id", flat=True)
+        lessons = lessons.exclude(pk__in=completed_lesson_ids)
+
     if language_level:
         lessons = lessons.filter(language_level=language_level)
 
