@@ -16,9 +16,17 @@ from ninja.errors import HttpError
 from ninja.pagination import paginate
 from users.models import Learner
 
-from .models import Lesson, LessonProgress, Theme, ThemeProgress
+from .models import (
+    Exercise,
+    ExerciseProgress,
+    Lesson,
+    LessonProgress,
+    Theme,
+    ThemeProgress,
+)
 from .schemas import (
     LESSON_PREVIEW_LIMIT,
+    LessonDetailOut,
     LessonOut,
     LessonSearchOut,
     ThemeOut,
@@ -133,6 +141,44 @@ def get_themes(request: HttpRequest) -> QuerySet[Theme]:
 def get_theme_lessons(request: HttpRequest, theme_id: int) -> QuerySet[Lesson]:
     theme = get_object_or_404(Theme, id=theme_id, is_published=True)
     return theme.lessons.filter(is_published=True)
+
+
+@curriculum_router.get(
+    "lessons/{lesson_id}",
+    response=LessonDetailOut,
+    summary="Get a single lesson with exercises and progress",
+)
+def get_lesson_detail(request: HttpRequest, lesson_id: int) -> Lesson:
+    # TODO: Should come from auth
+    learner = Learner.objects.first()
+
+    lesson_qs = (
+        Lesson.objects.filter(is_published=True)
+        .select_related("theme")
+        .prefetch_related(
+            Prefetch(
+                "progress",
+                queryset=LessonProgress.objects.filter(learner=learner),
+                to_attr="user_progress",
+            ),
+            Prefetch(
+                "exercises",
+                queryset=Exercise.objects.filter(is_published=True)
+                .prefetch_related(
+                    Prefetch(
+                        "progress",
+                        queryset=ExerciseProgress.objects.filter(
+                            learner=learner
+                        ),
+                        to_attr="user_progress",
+                    )
+                )
+                .order_by("order"),
+            ),
+        )
+    )
+
+    return get_object_or_404(lesson_qs, id=lesson_id)
 
 
 @curriculum_router.get(
