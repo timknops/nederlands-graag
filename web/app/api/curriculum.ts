@@ -1,5 +1,5 @@
 import { apiFetch } from '~/lib/api';
-import type { CurriculumResponse, LanguageLevel } from '~/types/curriculum';
+import type { CurriculumResponse, LanguageLevel, LessonDetail } from '~/types/curriculum';
 
 export interface CurriculumFilters {
   languageLevel?: LanguageLevel | '';
@@ -19,4 +19,6 @@ export const curriculumApi = {
     const query = params.toString();
     return apiFetch<CurriculumResponse>(`/curriculum/with-progress${query ? `?${query}` : ''}`);
   },
+
+  getLessonDetail: (lessonId: number) => apiFetch<LessonDetail>(`/curriculum/lessons/${lessonId}`),
 };
