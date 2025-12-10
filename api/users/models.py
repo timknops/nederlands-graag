@@ -44,6 +44,7 @@ class Learner(models.Model):
     language_level = models.CharField(
         max_length=10, choices=LanguageLevel.choices, default=LanguageLevel.A0
     )
+    learning_goals = models.JSONField(default=list)
     level = models.FloatField(default=0.0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

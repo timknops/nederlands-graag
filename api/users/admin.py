@@ -32,6 +32,7 @@ class LearnerAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
         "id",
         "user",
         "language_level",
+        "learning_goals",
         "created_at",
         "updated_at",
     )
