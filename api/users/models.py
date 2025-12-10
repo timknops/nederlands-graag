@@ -50,3 +50,11 @@ class Learner(models.Model):
 
     def __str__(self) -> str:
         return self.user.username
+
+
+class Permission(models.Model):
+    learner = models.OneToOneField(Learner, on_delete=models.CASCADE)
+    permission_granted = models.BooleanField(default=False)
+
+    def __str__(self) -> str:
+        return self.learner.user.username
