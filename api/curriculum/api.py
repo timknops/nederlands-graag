@@ -229,6 +229,9 @@ def get_next_question(request: HttpRequest, lesson_id: int):
     # Find first unanswered question
     next_question = questions.exclude(id__in=answered_ids).first()
 
+    if not next_question:
+        raise HttpError(404, "No unanswered questions left")
+    
     return next_question  # returns null if none left
 
 
@@ -247,6 +250,10 @@ def answer_question(
 
     question = get_object_or_404(Question, id=question_id)
     selected = get_object_or_404(AnswerOption, id=data.selected_option_id)
+
+    # Check if learner already answered this question
+    if UserQuestionAttempt.objects.filter(learner=learner, question=question).exists():
+        raise HttpError(400, "You have already answered this question")
 
     if selected.question_id != question.id:
         raise HttpError(400, "Answer option does not belong to this question")
