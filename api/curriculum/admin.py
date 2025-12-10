@@ -7,6 +7,9 @@ from .models import (
     Theme,
     ThemeProgress,
     ThemeProgressSnapshot,
+    Question,
+    AnswerOption,
+    UserQuestionAttempt,
 )
 
 
@@ -98,3 +101,26 @@ class ThemeProgressSnapshotAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
 class LessonProgressSnapshotAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
     list_display = ("id", "learner", "lesson", "progress", "date")
     list_filter = ("learner", "lesson", "date")
+
+
+class AnswerOptionInline(admin.TabularInline):
+    model = AnswerOption
+    extra = 2
+    ordering = ("order",)
+
+
+@admin.register(Question)
+class QuestionAdmin(admin.ModelAdmin):
+    list_display = ("id", "lesson", "text", "difficulty", "order", "is_active")
+    list_filter = ("lesson", "difficulty", "is_active")
+    search_fields = ("text",)
+    inlines = [AnswerOptionInline]
+    ordering = ("lesson", "order")
+
+
+@admin.register(UserQuestionAttempt)
+class UserQuestionAttemptAdmin(admin.ModelAdmin):
+    list_display = ("id", "learner", "question", "selected_option", "is_correct", "created_at")
+    list_filter = ("is_correct", "created_at")
+    search_fields = ("learner__username", "question__text")
+    date_hierarchy = "created_at"
