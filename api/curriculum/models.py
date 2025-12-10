@@ -161,3 +161,76 @@ class LessonProgressSnapshot(models.Model):
 
     def __str__(self) -> str:
         return f"Snapshot for lesson: {self.lesson.title}"
+
+
+class Question(models.Model):
+    class Difficulty(models.TextChoices):
+        EASY = "easy", "Easy"
+        MEDIUM = "medium", "Medium"
+        HARD = "hard", "Hard"
+
+    lesson = models.ForeignKey(
+        Lesson,
+        on_delete=models.CASCADE,
+        related_name="questions"
+    )
+    text = models.TextField()
+    difficulty = models.CharField(
+        max_length=10,
+        choices=Difficulty.choices,
+        default=Difficulty.EASY
+    )
+    order = models.PositiveIntegerField()
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["lesson", "order"]
+        unique_together = [["lesson", "order"]]
+
+    def __str__(self):
+        return f"Q{self.order}: {self.text[:50]}"
+
+
+class AnswerOption(models.Model):
+    question = models.ForeignKey(
+        Question,
+        on_delete=models.CASCADE,
+        related_name="options"
+    )
+    text = models.CharField(max_length=255)
+    is_correct = models.BooleanField(default=False)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order"]
+
+    def __str__(self):
+        return f"Option for Q{self.question.id}: {self.text[:50]}"
+
+
+class UserQuestionAttempt(models.Model):
+    learner = models.ForeignKey(
+        Learner,
+        on_delete=models.CASCADE,
+        related_name="question_attempts"
+    )
+    question = models.ForeignKey(
+        Question,
+        on_delete=models.CASCADE,
+        related_name="attempts"
+    )
+    selected_option = models.ForeignKey(
+        AnswerOption,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+"
+    )
+    is_correct = models.BooleanField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [["learner", "question"]]
+
+    def __str__(self):
+        return f"{self.learner} answered Q{self.question.id}"
