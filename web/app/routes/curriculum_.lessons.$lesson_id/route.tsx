@@ -3,6 +3,7 @@ import { curriculumApi } from '~/api/curriculum';
 import type { Route } from './+types/route';
 import type { ExerciseType, LessonDetail } from '~/types/curriculum';
 
+// Typescript extra typing
 const EXERCISE_TYPE_LABELS: Record<ExerciseType, string> = {
   multiple_choice: 'Multiple Choice',
   dialogue: 'Dialogue',
@@ -14,6 +15,7 @@ type LessonLoaderArgs = Route.LoaderArgs & {
   params: { lesson_id?: string };
 };
 
+// Called when the page is loaded, contains the API call
 export async function loader({ params }: LessonLoaderArgs) {
   const lessonId = Number(params.lesson_id);
 
@@ -24,11 +26,13 @@ export async function loader({ params }: LessonLoaderArgs) {
   return curriculumApi.getLessonDetail(lessonId);
 }
 
+// Set some headers of the website
 export function meta({ data }: Route.MetaArgs) {
   const title = data ? `${data.title} overview` : 'Lesson overview';
   return [{ title }, { name: 'description', content: 'Overview of the exercises inside the selected lesson' }];
 }
 
+// --- Local components, won't be used in other places so leaving them here (only 2) ---
 function TitleBar({ lessonTitle }: { lessonTitle: string }) {
   return (
     <div className="navbar bg-gray-200 shadow-sm">
@@ -62,6 +66,7 @@ function ExerciseCard({ exercise }: { exercise: LessonDetail['exercises'][number
   );
 }
 
+// --- Ultimate end view ---
 export default function LessonOverview() {
   const data = useLoaderData<typeof loader>();
 
@@ -85,13 +90,16 @@ export default function LessonOverview() {
         </div>
         <div className="pt-2 pb-2">
           <div>
+            {/* If exercises exist, and there is at least 1 */}
             {data.exercises && data.exercises.length > 0 ? (
               <ul style={{ marginTop: '1rem' }}>
+                {/* For each exercise send it to the ExerciseCard component to generate a card */}
                 {data.exercises.map((exercise) => (
                   <ExerciseCard key={exercise.id} exercise={exercise} />
                 ))}
               </ul>
             ) : (
+              // If no exercises can be found, say there's no exercises available
               <p className="text-sm text-gray-500">No exercises available yet.</p>
             )}
           </div>

@@ -20,5 +20,6 @@ export const curriculumApi = {
     return apiFetch<CurriculumResponse>(`/curriculum/with-progress${query ? `?${query}` : ''}`);
   },
 
+  // Straightforward api fetch using the passed lessonId
   getLessonDetail: (lessonId: number) => apiFetch<LessonDetail>(`/curriculum/lessons/${lessonId}`),
 };
