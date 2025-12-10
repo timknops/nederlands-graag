@@ -1,7 +1,14 @@
-from typing import List
+from typing import List, Optional
 
-from curriculum.models import Lesson, Theme
-from ninja import ModelSchema
+from ninja import ModelSchema, Schema
+
+from curriculum.models import (
+    Lesson,
+    Theme,
+    Question,
+    AnswerOption,
+    UserQuestionAttempt,
+)
 
 LESSON_PREVIEW_LIMIT = 30
 
@@ -69,3 +76,41 @@ class ThemeWithProgressOut(ThemeOut):
     @staticmethod
     def resolve_lessons(obj: Theme) -> List[Lesson]:
         return list(obj.lessons.all()[:LESSON_PREVIEW_LIMIT])
+
+
+# Schema for question and answer options
+class AnswerOptionOut(ModelSchema):
+    class Meta:
+        model = AnswerOption
+        fields = ["id", "text", "order"]
+
+
+class QuestionOut(ModelSchema):
+    options: List[AnswerOptionOut]
+
+    class Meta:
+        model = Question
+        fields = ["id", "text", "difficulty", "order"]
+
+    @staticmethod
+    def resolve_options(obj: Question):
+        return list(obj.options.all())
+
+
+# Schema for checking an answer
+class CheckAnswerIn(Schema):
+    selected_option_id: int
+
+
+class CheckAnswerOut(Schema):
+    correct: bool
+    correct_option_id: Optional[int]
+
+
+# User attempt output
+class UserQuestionAttemptOut(ModelSchema):
+    class Meta:
+        model = UserQuestionAttempt
+        fields = [
+            "id", "question", "selected_option", "is_correct", "created_at"
+        ]

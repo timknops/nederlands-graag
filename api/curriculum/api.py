@@ -16,7 +16,16 @@ from ninja.errors import HttpError
 from ninja.pagination import paginate
 from users.models import Learner
 
-from .models import Lesson, LessonProgress, Theme, ThemeProgress
+from .models import (
+    Lesson,
+    LessonProgress,
+    Theme,
+    ThemeProgress,
+    Question,
+    AnswerOption,
+    UserQuestionAttempt
+    )
+
 from .schemas import (
     LESSON_PREVIEW_LIMIT,
     LessonOut,
@@ -24,6 +33,9 @@ from .schemas import (
     ThemeOut,
     ThemeWithLessonsOut,
     ThemeWithProgressOut,
+    QuestionOut,
+    CheckAnswerIn,
+    CheckAnswerOut,
 )
 
 curriculum_router = Router(tags=["curriculum"])
@@ -174,3 +186,83 @@ def search_lessons(
         lessons = lessons.filter(language_level=language_level)
 
     return list(lessons)
+
+
+# Get all questions for a lesson
+@curriculum_router.get(
+    "lessons/{lesson_id}/questions",
+    response=List[QuestionOut],
+    summary="Get all questions for a lesson",
+)
+def get_lesson_questions(request: HttpRequest, lesson_id: int):
+    lesson = get_object_or_404(Lesson, id=lesson_id, is_published=True)
+
+    questions = (
+        lesson.questions
+        .order_by("order")
+        .prefetch_related("options")
+    )
+
+    return list(questions)
+
+
+# Get next unanswered question for a lesson
+@curriculum_router.get(
+    "lessons/{lesson_id}/questions/next",
+    response=Optional[QuestionOut],
+    summary="Get the next unanswered question for the user",
+)
+def get_next_question(request: HttpRequest, lesson_id: int):
+    learner = Learner.objects.first()  # TODO: use auth later
+
+    lesson = get_object_or_404(Lesson, id=lesson_id, is_published=True)
+
+    # All questions for this lesson
+    questions = lesson.questions.order_by("order")
+
+    # IDs of questions user already completed
+    answered_ids = UserQuestionAttempt.objects.filter(
+        learner=learner,
+        question__lesson=lesson,
+    ).values_list("question_id", flat=True)
+
+    # Find first unanswered question
+    next_question = questions.exclude(id__in=answered_ids).first()
+
+    return next_question  # returns null if none left
+
+
+# Submit, check and record answer for a question and return whether correct
+@curriculum_router.post(
+    "questions/{question_id}/answer",
+    response=CheckAnswerOut,
+    summary="Submit an answer to a question",
+)
+def answer_question(
+    request: HttpRequest,
+    question_id: int,
+    data: CheckAnswerIn,
+):
+    learner = Learner.objects.first()  # TODO: use auth later
+
+    question = get_object_or_404(Question, id=question_id)
+    selected = get_object_or_404(AnswerOption, id=data.selected_option_id)
+
+    if selected.question_id != question.id:
+        raise HttpError(400, "Answer option does not belong to this question")
+
+    correct_option = question.options.filter(is_correct=True).first()
+    is_correct = selected.is_correct
+
+    # Record atttempt
+    UserQuestionAttempt.objects.create(
+        learner=learner,
+        question=question,
+        selected_option=selected,
+        is_correct=is_correct,
+    )
+
+    return CheckAnswerOut(
+        correct=is_correct,
+        correct_option_id=correct_option.id if correct_option else None,
+    )
