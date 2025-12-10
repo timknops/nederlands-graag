@@ -18,6 +18,7 @@ export default function NativeLanguage({ data, setData }: Props) {
         <option value="">Select your native language</option>
         <option value="en">English</option>
         <option value="nl">Dutch</option>
+        <option value="ua">Ukrainian</option>
       </select>
     </div>
   );
