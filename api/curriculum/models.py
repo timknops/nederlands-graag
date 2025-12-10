@@ -180,7 +180,7 @@ class Question(models.Model):
         choices=Difficulty.choices,
         default=Difficulty.EASY
     )
-    order = models.PositiveIntegerField()
+    order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
 
     class Meta:
