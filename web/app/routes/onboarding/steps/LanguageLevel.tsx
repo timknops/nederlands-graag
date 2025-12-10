@@ -5,22 +5,30 @@ type Props = {
   setData: (data: OnboardingData) => void;
 };
 
-export default function LanguageLevel({ data, setData }: Props) {
-  const levels = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const LEVELS = [
+  { value: 'A0', label: 'Elementary (A0)' },
+  { value: 'A1', label: 'Beginner (A1)' },
+  { value: 'A2', label: 'Pre-Intermediate (A2)' },
+  { value: 'B1', label: 'Intermediate (B1)' },
+  { value: 'B2', label: 'Upper-Intermediate (B2)' },
+  { value: 'C1', label: 'Advanced (C1)' },
+  { value: 'C2', label: 'Proficient (C2)' },
+];
 
+export default function LanguageLevel({ data, setData }: Props) {
   return (
     <div>
       <h2 className="text-2xl font-bold mb-4">What is your Dutch level?</h2>
 
       <div className="flex flex-col gap-3">
-        {levels.map((level) => (
-          <label key={level} className="label cursor-pointer">
-            <span className="label-text">{level}</span>
+        {LEVELS.map(({ value, label }) => (
+          <label key={value} className="label cursor-pointer">
+            <span className="label-text font-medium">{label}</span>
             <input
               type="radio"
               className="radio checked:bg-primary"
-              checked={data.level === level}
-              onChange={() => setData({ ...data, level })}
+              checked={data.level === value}
+              onChange={() => setData({ ...data, level: value })}
             />
           </label>
         ))}
