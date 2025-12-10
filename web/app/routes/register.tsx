@@ -20,7 +20,7 @@ export default function RegisterPage() {
     setError(null);
 
     if (password !== confirmPassword) {
-      setError('Wachtwoorden komen niet overeen');
+      setError('Passwords do not match');
       return;
     }
 
@@ -30,7 +30,7 @@ export default function RegisterPage() {
       await registerUser(username, email, password);
       const data = await loginUser(email, password);
       login(data.key);
-      navigate('/curriculum');
+      navigate('/profiledemo');
     } catch (err: unknown) {
       if (err instanceof Error) {
         setError(err.message || 'Er ging iets mis tijdens registreren');

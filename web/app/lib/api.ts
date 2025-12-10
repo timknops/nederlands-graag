@@ -92,3 +92,42 @@ export async function logoutUser(token: string) {
   if (!res.ok) throw new Error('Kon uitloggen niet voltooien');
   return res.json();
 }
+
+export async function requestPasswordReset(email: string) {
+  const res = await fetch(`${API_BASE}/auth/password/reset/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    const detail = data.detail || 'Kon wachtwoord reset niet starten';
+    throw new Error(detail);
+  }
+
+  return data;
+}
+
+export async function confirmPasswordReset(uid: string, token: string, newPassword: string) {
+  const res = await fetch(`${API_BASE}/auth/password/reset/confirm/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      uid,
+      token,
+      new_password1: newPassword,
+      new_password2: newPassword,
+    }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    const detail = data.detail || 'Kon wachtwoord niet resetten';
+    throw new Error(detail);
+  }
+
+  return data;
+}

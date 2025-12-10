@@ -22,12 +22,12 @@ export default function LoginPage() {
     try {
       const data = await loginUser(email, password);
       login(data.key);
-      navigate('/curriculum');
+      navigate('/profiledemo');
     } catch (err: unknown) {
       if (err instanceof Error) {
-        setError(err.message || 'Onjuiste inloggegevens');
+        setError(err.message || 'Wrong login credentials');
       } else {
-        setError('Onjuiste inloggegevens');
+        setError('Wrong login credentials');
       }
     } finally {
       setLoading(false);
@@ -73,9 +73,9 @@ export default function LoginPage() {
               </div>
 
               <div className="flex justify-end">
-                <button type="button" className="btn btn-link btn-xs no-underline text-xs p-0">
+                <Link to="/forgot-password" className="btn btn-link btn-xs no-underline text-xs p-0">
                   Forgot password?
-                </button>
+                </Link>
               </div>
 
               {error && (
