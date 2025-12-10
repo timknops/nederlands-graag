@@ -126,7 +126,7 @@ export default function Curriculum() {
 
   return (
     <main className="flex flex-col px-2 pt-4 md:px-8 md:pt-8">
-      <section className="flex flex-col items-center justify-start px-4 pt-16 pb-8 md:pb-0">
+      <section className="flex flex-col items-center justify-start px-4 pt-8 pb-8 md:pb-0">
         <h1 className="pb-6 text-center text-4xl font-semibold">Find your lesson</h1>
         <div className="flex w-full max-w-lg items-center gap-2">
           <SearchBar value={searchQuery} onChange={setSearchQuery} />
