@@ -4,6 +4,13 @@ from django.db import models
 from users.models import LanguageLevel, Learner
 
 
+class ExerciseType(models.TextChoices):
+    MULTIPLE_CHOICE = "multiple_choice", "Multiple Choice"
+    DIALOGUE = "dialogue", "Dialogue"
+    LISTENING = "listening", "Listening"
+    WRITING = "writing", "Writing"
+
+
 class Theme(models.Model):
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True)
@@ -71,6 +78,39 @@ class Lesson(models.Model):
         return p[0].completed if p else False
 
 
+class Exercise(models.Model):
+    title = models.CharField(max_length=255)
+    lesson = models.ForeignKey(
+        Lesson, on_delete=models.CASCADE, related_name="exercises"
+    )
+    exercise_type = models.CharField(
+        max_length=32,
+        choices=ExerciseType.choices,
+        default=ExerciseType.MULTIPLE_CHOICE,
+    )
+    order = models.PositiveIntegerField()
+    is_published = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["lesson", "order"]
+        unique_together = [["lesson", "order"]]
+
+    def __str__(self) -> str:
+        return f"{self.title} ({self.lesson.title})"
+
+    def get_progress(self) -> int:
+        """Requires prefetch with to_attr='user_progress'."""
+        p = getattr(self, "user_progress", None)
+        return p[0].progress if p else 0
+
+    def get_completed(self) -> bool:
+        """Requires prefetch with to_attr='user_progress'."""
+        p = getattr(self, "user_progress", None)
+        return p[0].completed if p else False
+
+
 class ThemeProgress(models.Model):
     learner = models.ForeignKey(
         Learner, on_delete=models.CASCADE, related_name="theme_progress"
@@ -109,6 +149,26 @@ class LessonProgress(models.Model):
 
     def __str__(self) -> str:
         return f"Progress for lesson: {self.lesson.title}"
+
+
+class ExerciseProgress(models.Model):
+    learner = models.ForeignKey(
+        Learner, on_delete=models.CASCADE, related_name="exercise_progress"
+    )
+    exercise = models.ForeignKey(
+        Exercise, on_delete=models.CASCADE, related_name="progress"
+    )
+    progress = models.PositiveSmallIntegerField(default=0)
+    completed = models.BooleanField(default=False)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = [["learner", "exercise"]]
+
+    def __str__(self) -> str:
+        return f"Progress for exercise: {self.exercise.title}"
 
 
 class ThemeProgressSnapshot(models.Model):
