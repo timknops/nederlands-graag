@@ -29,6 +29,8 @@ api.add_router("curriculum", curriculum_router)
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/", api.urls),
-    path("api/auth/", include("dj_rest_auth.urls")),
-    path("api/auth/registration/", include("dj_rest_auth.registration.urls")),
+    path("api/v1/auth/", include("dj_rest_auth.urls")),
+    path(
+        "api/v1/auth/registration/", include("dj_rest_auth.registration.urls")
+    ),
 ] + debug_toolbar_urls()

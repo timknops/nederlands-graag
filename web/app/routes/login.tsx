@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router';
 import { loginUser } from '../lib/api';
 import { useAuth } from '../auth';
 
@@ -22,7 +22,7 @@ export default function LoginPage() {
     try {
       const data = await loginUser(email, password);
       login(data.key);
-      navigate('/');
+      navigate('/curriculum');
     } catch (err: unknown) {
       if (err instanceof Error) {
         setError(err.message || 'Onjuiste inloggegevens');
