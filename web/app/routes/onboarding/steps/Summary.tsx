@@ -11,6 +11,9 @@ export default function Summary({ data }: Props) {
 
       <ul className="list-disc ml-6 space-y-2">
         <li>
+          <strong>Native Language:</strong> {data.nativeLanguage || 'Not selected'}
+        </li>
+        <li>
           <strong>Interface Language:</strong> {data.interfaceLanguage || 'Not selected'}
         </li>
         <li>

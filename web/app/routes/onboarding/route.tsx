@@ -1,6 +1,7 @@
 import { type ReactElement, useState } from 'react';
 import type { OnboardingData } from '~/types/onboarding';
 
+import NativeLanguage from '~/routes/onboarding/steps/NativeLanguage';
 import InterfaceLanguage from '~/routes/onboarding/steps/InterfaceLanguage';
 import LanguageLevel from '~/routes/onboarding/steps/LanguageLevel';
 import Goals from '~/routes/onboarding/steps/Goals';
@@ -11,6 +12,7 @@ export default function OnboardingWizard() {
   const [step, setStep] = useState(0);
 
   const [formData, setFormData] = useState<OnboardingData>({
+    nativeLanguage: '',
     interfaceLanguage: '',
     level: '',
     goals: [],
@@ -18,11 +20,12 @@ export default function OnboardingWizard() {
   });
 
   const steps: ReactElement[] = [
-    <InterfaceLanguage key="step-1" data={formData} setData={setFormData} />,
-    <LanguageLevel key="step-2" data={formData} setData={setFormData} />,
-    <Goals key="step-3" data={formData} setData={setFormData} />,
-    <TeacherPermission key="step-4" data={formData} setData={setFormData} />,
-    <Summary key="step-5" data={formData} />,
+    <NativeLanguage key="step-1" data={formData} setData={setFormData} />,
+    <InterfaceLanguage key="step-2" data={formData} setData={setFormData} />,
+    <LanguageLevel key="step-3" data={formData} setData={setFormData} />,
+    <Goals key="step-4" data={formData} setData={setFormData} />,
+    <TeacherPermission key="step-5" data={formData} setData={setFormData} />,
+    <Summary key="step-6" data={formData} />,
   ];
 
   async function handleFinish() {
@@ -38,6 +41,7 @@ export default function OnboardingWizard() {
           <li className={`step ${step >= 2 ? 'step-primary' : ''}`}></li>
           <li className={`step ${step >= 3 ? 'step-primary' : ''}`}></li>
           <li className={`step ${step >= 4 ? 'step-primary' : ''}`}></li>
+          <li className={`step ${step >= 5 ? 'step-primary' : ''}`}></li>
         </ul>
       </div>
 
