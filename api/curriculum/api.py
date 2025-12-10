@@ -192,7 +192,7 @@ def search_lessons(
 @curriculum_router.get(
     "lessons/{lesson_id}/questions",
     response=List[QuestionOut],
-    summary="Get all questions for a lesson",
+    summary="Get all questions for a lesson (includes all answer options)",
 )
 def get_lesson_questions(request: HttpRequest, lesson_id: int):
     lesson = get_object_or_404(Lesson, id=lesson_id, is_published=True)
@@ -210,7 +210,7 @@ def get_lesson_questions(request: HttpRequest, lesson_id: int):
 @curriculum_router.get(
     "lessons/{lesson_id}/questions/next",
     response=Optional[QuestionOut],
-    summary="Get the next unanswered question for the user",
+    summary="Get the next unanswered question for the user (404 if none left)",
 )
 def get_next_question(request: HttpRequest, lesson_id: int):
     learner = Learner.objects.first()  # TODO: use auth later
@@ -231,15 +231,15 @@ def get_next_question(request: HttpRequest, lesson_id: int):
 
     if not next_question:
         raise HttpError(404, "No unanswered questions left")
-    
-    return next_question  # returns null if none left
+
+    return next_question
 
 
 # Submit, check and record answer for a question and return whether correct
 @curriculum_router.post(
     "questions/{question_id}/answer",
     response=CheckAnswerOut,
-    summary="Submit an answer to a question",
+    summary="Submit an answer to a question and check if it is correct",
 )
 def answer_question(
     request: HttpRequest,
@@ -252,7 +252,10 @@ def answer_question(
     selected = get_object_or_404(AnswerOption, id=data.selected_option_id)
 
     # Check if learner already answered this question
-    if UserQuestionAttempt.objects.filter(learner=learner, question=question).exists():
+    if UserQuestionAttempt.objects.filter(
+        learner=learner,
+        question=question
+    ).exists():
         raise HttpError(400, "You have already answered this question")
 
     if selected.question_id != question.id:

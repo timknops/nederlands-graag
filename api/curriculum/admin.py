@@ -110,7 +110,7 @@ class AnswerOptionInline(admin.TabularInline):
 
 
 @admin.register(Question)
-class QuestionAdmin(admin.ModelAdmin):
+class QuestionAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
     list_display = ("id", "lesson", "text", "difficulty", "order", "is_active")
     list_filter = ("lesson", "difficulty", "is_active")
     search_fields = ("text",)
@@ -119,8 +119,16 @@ class QuestionAdmin(admin.ModelAdmin):
 
 
 @admin.register(UserQuestionAttempt)
-class UserQuestionAttemptAdmin(admin.ModelAdmin):
-    list_display = ("id", "learner", "question", "selected_option", "is_correct", "created_at")
+class UserQuestionAttemptAdmin(admin.ModelAdmin):   # type: ignore[type-arg]
+    list_display = (
+        "id",
+        "learner",
+        "question",
+        "selected_option",
+        "is_correct",
+        "created_at",
+    )
+
     list_filter = ("is_correct", "created_at")
     search_fields = ("learner__username", "question__text")
     date_hierarchy = "created_at"

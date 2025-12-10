@@ -78,13 +78,14 @@ class ThemeWithProgressOut(ThemeOut):
         return list(obj.lessons.all()[:LESSON_PREVIEW_LIMIT])
 
 
-# Schema for question and answer options
+# Schema for an answer option (without is_correct field for api safety) 
 class AnswerOptionOut(ModelSchema):
     class Meta:
         model = AnswerOption
         fields = ["id", "text", "order"]
 
 
+# Schema for a question with its answer options
 class QuestionOut(ModelSchema):
     options: List[AnswerOptionOut]
 
@@ -97,17 +98,18 @@ class QuestionOut(ModelSchema):
         return list(obj.options.all())
 
 
-# Schema for checking an answer
+# Schema for submitting an answer to a question
 class CheckAnswerIn(Schema):
     selected_option_id: int
 
 
+# Schema for checking if the submitted answer is correct
 class CheckAnswerOut(Schema):
     correct: bool
     correct_option_id: Optional[int]
 
 
-# User attempt output
+# Schema for the user's attempt at answering a question
 class UserQuestionAttemptOut(ModelSchema):
     class Meta:
         model = UserQuestionAttempt
