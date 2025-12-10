@@ -1,12 +1,18 @@
+from __future__ import annotations
+
 import random
 
 from curriculum.factories import (
+    ExerciseFactory,
+    ExerciseProgressFactory,
     LessonFactory,
     LessonProgressFactory,
     ThemeFactory,
     ThemeProgressFactory,
 )
 from curriculum.models import (
+    Exercise,
+    ExerciseProgress,
     Lesson,
     LessonProgress,
     LessonProgressSnapshot,
@@ -42,13 +48,15 @@ class Command(BaseCommand):
         self._create_superuser()
         themes = self._create_themes()
         lessons = self._create_lessons(themes)
+        exercises = self._create_exercises(lessons)
         learners = self._create_learners()
-        self._create_progress(learners, themes, lessons)
+        self._create_progress(learners, themes, lessons, exercises)
 
         self.stdout.write(
             self.style.SUCCESS(
                 f"Created {len(themes)} themes, "
                 f"{len(lessons)} lessons, "
+                f"{len(exercises)} exercises, "
                 f"{len(learners)} learners with progress"
             )
         )
@@ -71,8 +79,10 @@ class Command(BaseCommand):
         # Curriculum
         LessonProgressSnapshot.objects.all().delete()
         ThemeProgressSnapshot.objects.all().delete()
+        ExerciseProgress.objects.all().delete()
         LessonProgress.objects.all().delete()
         ThemeProgress.objects.all().delete()
+        Exercise.objects.all().delete()
         Lesson.objects.all().delete()
         Theme.objects.all().delete()
 
@@ -98,21 +108,44 @@ class Command(BaseCommand):
                 lessons.append(LessonFactory(theme=theme, order=i + 1))
             # Add some unpublished lessons
             for i in range(UNPUBLISHED_LESSONS_PER_THEME):
-                LessonFactory(
-                    theme=theme,
-                    order=LESSONS_PER_THEME + i + 1,
-                    is_published=False,
+                lessons.append(
+                    LessonFactory(
+                        theme=theme,
+                        order=LESSONS_PER_THEME + i + 1,
+                        is_published=False,
+                    )
                 )
         return lessons
+
+    def _create_exercises(self, lessons: list) -> list:
+        self.stdout.write("Creating 2 to 5 exercises per lesson...")
+        exercises: list[Exercise] = []
+        for lesson in lessons:
+            count = random.randint(2, 5)
+            for i in range(count):
+                exercises.append(
+                    ExerciseFactory(
+                        lesson=lesson,
+                        order=i + 1,
+                        is_published=lesson.is_published,
+                    )
+                )
+        return exercises
 
     def _create_learners(self) -> list:
         self.stdout.write(f"Creating {NUM_LEARNERS} learners...")
         return [LearnerFactory() for _ in range(NUM_LEARNERS)]
 
     def _create_progress(
-        self, learners: list, themes: list, lessons: list
+        self, learners: list, themes: list, lessons: list, exercises: list
     ) -> None:
         self.stdout.write("Creating progress for learners...")
+
+        exercises_by_lesson: dict[int, list[Exercise]] = {}
+        for exercise in exercises:
+            exercises_by_lesson.setdefault(exercise.lesson_id, []).append(
+                exercise
+            )
         for learner in learners:
             # Progress for first 3 themes
             for theme in themes[:3]:
@@ -134,7 +167,7 @@ class Command(BaseCommand):
             for i, lesson in enumerate(lessons_to_progress):
                 # First 5 lessons are completed
                 if i < 5:
-                    LessonProgressFactory(
+                    lp = LessonProgressFactory(
                         learner=learner,
                         lesson=lesson,
                         progress=100,
@@ -142,9 +175,32 @@ class Command(BaseCommand):
                     )
                 else:
                     # Rest have random progress (not completed)
-                    LessonProgressFactory(
+                    lp = LessonProgressFactory(
                         learner=learner,
                         lesson=lesson,
                         progress=random.randint(10, 90),
                         completed=False,
                     )
+
+                lesson_exercises = exercises_by_lesson.get(lesson.id, [])
+                if not lesson_exercises:
+                    continue
+
+                if lp.completed:
+                    for ex in lesson_exercises:
+                        ExerciseProgressFactory(
+                            learner=learner,
+                            exercise=ex,
+                            progress=100,
+                            completed=True,
+                        )
+                else:
+                    num_exercises = random.randint(1, len(lesson_exercises))
+                    for ex in random.sample(lesson_exercises, k=num_exercises):
+                        progress_value = random.randint(5, 100)
+                        ExerciseProgressFactory(
+                            learner=learner,
+                            exercise=ex,
+                            progress=progress_value,
+                            completed=progress_value == 100,
+                        )
