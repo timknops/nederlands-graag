@@ -54,7 +54,7 @@ export default function ResetPasswordPage() {
   return (
     <div className="min-h-screen bg-base-200 flex items-center justify-center">
       <div className="bg-base-100 w-full max-w-md mx-4 p-8 shadow-lg">
-        <h1 className="text-2xl font-semibold text-base-content mb-4">Nieuw wachtwoord instellen</h1>
+        <h1 className="text-2xl font-semibold text-base-content mb-4">Set new password</h1>
 
         {!hasParams && (
           <div className="alert alert-error mb-4 text-sm">
