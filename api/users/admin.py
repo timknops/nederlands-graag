@@ -1,0 +1,39 @@
+from django.contrib import admin
+
+from .models import Learner, User
+
+
+@admin.register(User)
+class UserAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    list_display = (
+        "id",
+        "username",
+        "email",
+        "role",
+        "created_at",
+        "updated_at",
+    )
+    list_filter = (
+        "last_login",
+        "is_superuser",
+        "is_staff",
+        "is_active",
+        "date_joined",
+        "created_at",
+        "updated_at",
+    )
+    raw_id_fields = ("groups", "user_permissions")
+    date_hierarchy = "created_at"
+
+
+@admin.register(Learner)
+class LearnerAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    list_display = (
+        "id",
+        "user",
+        "language_level",
+        "created_at",
+        "updated_at",
+    )
+    list_filter = ("user", "created_at", "updated_at")
+    date_hierarchy = "created_at"
