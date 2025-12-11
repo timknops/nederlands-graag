@@ -52,9 +52,9 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-base-200 flex items-center justify-center">
-      <div className="bg-base-100 w-full max-w-md mx-4 p-8 shadow-lg">
-        <h1 className="text-2xl font-semibold text-base-content mb-4">Set new password</h1>
+    <div className="bg-base-200 flex min-h-screen items-center justify-center">
+      <div className="bg-base-100 mx-4 w-full max-w-md p-8 shadow-lg">
+        <h1 className="text-base-content mb-4 text-2xl font-semibold">Set new password</h1>
 
         {!hasParams && (
           <div className="alert alert-error mb-4 text-sm">
@@ -70,7 +70,7 @@ export default function ResetPasswordPage() {
             <input
               id="new-password"
               type="password"
-              className="input input-bordered input-sm w-full bg-base-100"
+              className="input input-bordered input-sm bg-base-100 w-full"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -84,7 +84,7 @@ export default function ResetPasswordPage() {
             <input
               id="new-password-2"
               type="password"
-              className="input input-bordered input-sm w-full bg-base-100"
+              className="input input-bordered input-sm bg-base-100 w-full"
               value={password2}
               onChange={(e) => setPassword2(e.target.value)}
               required
@@ -92,13 +92,13 @@ export default function ResetPasswordPage() {
           </div>
 
           {status && (
-            <div className="alert alert-success py-2 px-3 text-xs">
+            <div className="alert alert-success px-3 py-2 text-xs">
               <span>{status}</span>
             </div>
           )}
 
           {error && (
-            <div className="alert alert-error py-2 px-3 text-xs">
+            <div className="alert alert-error px-3 py-2 text-xs">
               <span>{error}</span>
             </div>
           )}

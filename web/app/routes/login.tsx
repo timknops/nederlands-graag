@@ -35,9 +35,9 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-base-200 flex items-center justify-center">
-      <div className="bg-base-100 w-full max-w-5xl mx-4 p-10 shadow-lg">
-        <h1 className="text-2xl font-semibold text-base-content mb-8">Login</h1>
+    <div className="bg-base-200 flex min-h-screen items-center justify-center">
+      <div className="bg-base-100 mx-4 w-full max-w-5xl p-10 shadow-lg">
+        <h1 className="text-base-content mb-8 text-2xl font-semibold">Login</h1>
 
         <div className="flex justify-center">
           <div className="bg-base-200 w-full max-w-sm p-8">
@@ -50,7 +50,7 @@ export default function LoginPage() {
                 <input
                   id="login-email"
                   type="email"
-                  className="input input-bordered input-sm w-full bg-base-100"
+                  className="input input-bordered input-sm bg-base-100 w-full"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -65,7 +65,7 @@ export default function LoginPage() {
                 <input
                   id="login-password"
                   type="password"
-                  className="input input-bordered input-sm w-full bg-base-100"
+                  className="input input-bordered input-sm bg-base-100 w-full"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -73,13 +73,13 @@ export default function LoginPage() {
               </div>
 
               <div className="flex justify-end">
-                <Link to="/forgot-password" className="btn btn-link btn-xs no-underline text-xs p-0">
+                <Link to="/forgot-password" className="btn btn-link btn-xs p-0 text-xs no-underline">
                   Forgot password?
                 </Link>
               </div>
 
               {error && (
-                <div className="alert alert-error mt-2 py-1 px-2 text-xs">
+                <div className="alert alert-error mt-2 px-2 py-1 text-xs">
                   <span>{error}</span>
                 </div>
               )}
@@ -97,7 +97,7 @@ export default function LoginPage() {
 
             <div className="mt-4 text-center text-xs">
               <p>Or log in using</p>
-              <div className="flex justify-center gap-2 mt-2">
+              <div className="mt-2 flex justify-center gap-2">
                 <button className="btn btn-xs btn-circle">
                   <span className="text-xs font-bold">f</span>
                 </button>
@@ -110,7 +110,7 @@ export default function LoginPage() {
               </div>
 
               <p className="mt-6">Or sign up using</p>
-              <Link to="/register" className="link text-xs mt-1 inline-block">
+              <Link to="/register" className="link mt-1 inline-block text-xs">
                 Sign up
               </Link>
             </div>

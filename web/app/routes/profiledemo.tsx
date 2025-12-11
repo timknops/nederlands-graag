@@ -99,19 +99,19 @@ export default function ProfilePage(): ReactElement {
   }
 
   return (
-    <div className="min-h-screen bg-base-200 flex items-center justify-center">
-      <div className="bg-base-100 w-full max-w-md mx-4 p-8 shadow-lg space-y-4">
-        <h1 className="text-2xl font-semibold text-base-content mb-4">Profiel demo</h1>
+    <div className="bg-base-200 flex min-h-screen items-center justify-center">
+      <div className="bg-base-100 mx-4 w-full max-w-md space-y-4 p-8 shadow-lg">
+        <h1 className="text-base-content mb-4 text-2xl font-semibold">Profiel demo</h1>
 
         <p className="text-sm">
           Je bent nu <span className="font-semibold">ingelogd</span> als:
         </p>
 
-        <div className="p-3 rounded border border-base-300 bg-base-200 text-sm">
+        <div className="border-base-300 bg-base-200 rounded border p-3 text-sm">
           <div className="font-mono break-all">{user?.email ?? 'Geen e-mail ontvangen van de API'}</div>
         </div>
 
-        <div className="p-3 rounded border border-base-300 bg-base-200 text-sm">
+        <div className="border-base-300 bg-base-200 rounded border p-3 text-sm">
           <div className="font-mono break-all">{user?.username ?? 'Geen gebruikersnaam ontvangen van de API'}</div>
         </div>
 

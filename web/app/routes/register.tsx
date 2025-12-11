@@ -43,9 +43,9 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-base-200 flex items-center justify-center">
-      <div className="bg-base-100 w-full max-w-5xl mx-4 p-10 shadow-lg">
-        <h1 className="text-2xl font-semibold text-base-content mb-8">Register</h1>
+    <div className="bg-base-200 flex min-h-screen items-center justify-center">
+      <div className="bg-base-100 mx-4 w-full max-w-5xl p-10 shadow-lg">
+        <h1 className="text-base-content mb-8 text-2xl font-semibold">Register</h1>
 
         <div className="flex justify-center">
           {/* grijze register box */}
@@ -59,7 +59,7 @@ export default function RegisterPage() {
                 <input
                   id="register-username"
                   type="text"
-                  className="input input-bordered input-sm w-full bg-base-100"
+                  className="input input-bordered input-sm bg-base-100 w-full"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                 />
@@ -72,7 +72,7 @@ export default function RegisterPage() {
                 <input
                   id="register-email"
                   type="email"
-                  className="input input-bordered input-sm w-full bg-base-100"
+                  className="input input-bordered input-sm bg-base-100 w-full"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -86,7 +86,7 @@ export default function RegisterPage() {
                 <input
                   id="register-password"
                   type="password"
-                  className="input input-bordered input-sm w-full bg-base-100"
+                  className="input input-bordered input-sm bg-base-100 w-full"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -101,7 +101,7 @@ export default function RegisterPage() {
                 <input
                   id="register-confirm-password"
                   type="password"
-                  className="input input-bordered input-sm w-full bg-base-100"
+                  className="input input-bordered input-sm bg-base-100 w-full"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
@@ -109,7 +109,7 @@ export default function RegisterPage() {
               </div>
 
               {error && (
-                <div className="alert alert-error mt-2 py-1 px-2 text-xs">
+                <div className="alert alert-error mt-2 px-2 py-1 text-xs">
                   <span>{error}</span>
                 </div>
               )}
@@ -128,7 +128,7 @@ export default function RegisterPage() {
             {/* social rij */}
             <div className="mt-4 text-center text-xs">
               <p>Or Sign Up using</p>
-              <div className="flex justify-center gap-2 mt-2">
+              <div className="mt-2 flex justify-center gap-2">
                 <button className="btn btn-xs btn-circle">
                   <span className="text-xs font-bold">f</span>
                 </button>
@@ -141,7 +141,7 @@ export default function RegisterPage() {
               </div>
 
               <p className="mt-6">Already have an account?</p>
-              <Link to="/login" className="link text-xs mt-1 inline-block">
+              <Link to="/login" className="link mt-1 inline-block text-xs">
                 Login
               </Link>
             </div>

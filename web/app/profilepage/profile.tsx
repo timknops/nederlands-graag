@@ -3,8 +3,8 @@ const ProfileSurveyPage = () => {
   const isEditing = false;
 
   return (
-    <div className="min-h-screen bg-base-200 p-8 flex justify-center">
-      <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] gap-8">
+    <div className="bg-base-200 flex min-h-screen justify-center p-8">
+      <div className="grid w-full max-w-6xl grid-cols-1 gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
         {/* left column */}
         <div className="space-y-6">
           <div className="card bg-base-100 shadow-md">
@@ -16,22 +16,22 @@ const ProfileSurveyPage = () => {
             </div>
           </div>
 
-          <div className="card bg-base-100 shadow-md border border-primary">
+          <div className="card bg-base-100 border-primary border shadow-md">
             <div className="card-body flex flex-col gap-4">
               <div className="flex items-start gap-4">
                 <div className="avatar">
-                  <div className="w-20 rounded-full ring ring-primary ring-offset-base-100 ring-offset-2 flex items-center justify-center">
+                  <div className="ring-primary ring-offset-base-100 flex w-20 items-center justify-center rounded-full ring ring-offset-2">
                     <span className="text-lg font-semibold">TK</span>
                   </div>
                 </div>
 
                 <div className="flex-1 space-y-1 text-sm">
                   <div>
-                    <div className="font-semibold text-base">Nickname</div>
+                    <div className="text-base font-semibold">Nickname</div>
                     {isEditing ? (
                       <input
                         type="text"
-                        className="input input-xs input-bordered w-full mt-1"
+                        className="input input-xs input-bordered mt-1 w-full"
                         defaultValue="tim_knops"
                       />
                     ) : (
@@ -44,7 +44,7 @@ const ProfileSurveyPage = () => {
                     {isEditing ? (
                       <input
                         type="email"
-                        className="input input-xs input-bordered w-full mt-1"
+                        className="input input-xs input-bordered mt-1 w-full"
                         defaultValue="tim@example.com"
                       />
                     ) : (
@@ -57,7 +57,7 @@ const ProfileSurveyPage = () => {
                     {isEditing ? (
                       <input
                         type="password"
-                        className="input input-xs input-bordered w-full mt-1"
+                        className="input input-xs input-bordered mt-1 w-full"
                         defaultValue="superSecret123"
                       />
                     ) : (
@@ -68,7 +68,7 @@ const ProfileSurveyPage = () => {
                   <div className="mt-2">
                     <div className="font-semibold">Native language</div>
                     {isEditing ? (
-                      <select className="select select-xs select-bordered w-full mt-1" defaultValue="Ukrainian">
+                      <select className="select select-xs select-bordered mt-1 w-full" defaultValue="Ukrainian">
                         <option value="Ukrainian">Ukrainian</option>
                         <option value="Dutch">Dutch</option>
                         <option value="English">English</option>
@@ -82,7 +82,7 @@ const ProfileSurveyPage = () => {
                   <div className="mt-2">
                     <div className="font-semibold">Language level</div>
                     {isEditing ? (
-                      <select className="select select-xs select-bordered w-full mt-1" defaultValue="B1">
+                      <select className="select select-xs select-bordered mt-1 w-full" defaultValue="B1">
                         <option value="A1">A1 – beginner</option>
                         <option value="A2">A2 – basic</option>
                         <option value="B1">B1 – intermediate</option>
@@ -109,12 +109,12 @@ const ProfileSurveyPage = () => {
         {/* right colum questions */}
         <div className="card bg-base-100 shadow-md">
           <div className="card-body space-y-4">
-            <h2 className="text-lg font-semibold mb-2">Quick language check</h2>
+            <h2 className="mb-2 text-lg font-semibold">Quick language check</h2>
 
             {/* question 1 */}
             <div className="card bg-base-200 shadow-sm">
               <div className="card-body py-3">
-                <p className="font-semibold text-sm">1. How easily can you read articles or blogs in English?</p>
+                <p className="text-sm font-semibold">1. How easily can you read articles or blogs in English?</p>
                 <div className="mt-2 space-y-1">
                   <label className="label cursor-pointer justify-start gap-3">
                     <input type="radio" name="q1" className="radio radio-sm checked:bg-primary" />
@@ -137,7 +137,7 @@ const ProfileSurveyPage = () => {
             {/* question 2 */}
             <div className="card bg-base-200 shadow-sm">
               <div className="card-body py-3">
-                <p className="font-semibold text-sm">2. How well do you understand spoken English (shows, videos)?</p>
+                <p className="text-sm font-semibold">2. How well do you understand spoken English (shows, videos)?</p>
                 <div className="mt-2 space-y-1">
                   <label className="label cursor-pointer justify-start gap-3">
                     <input type="radio" name="q2" className="radio radio-sm checked:bg-primary" />
@@ -160,7 +160,7 @@ const ProfileSurveyPage = () => {
             {/* question 3 */}
             <div className="card bg-base-200 shadow-sm">
               <div className="card-body py-3">
-                <p className="font-semibold text-sm">3. How comfortable are you with writing in English?</p>
+                <p className="text-sm font-semibold">3. How comfortable are you with writing in English?</p>
                 <div className="mt-2 space-y-1">
                   <label className="label cursor-pointer justify-start gap-3">
                     <input type="radio" name="q3" className="radio radio-sm checked:bg-primary" />
@@ -183,7 +183,7 @@ const ProfileSurveyPage = () => {
             {/* vraag 4 */}
             <div className="card bg-base-200 shadow-sm">
               <div className="card-body py-3">
-                <p className="font-semibold text-sm">4. How does a spontaneous conversation in English feel for you?</p>
+                <p className="text-sm font-semibold">4. How does a spontaneous conversation in English feel for you?</p>
                 <div className="mt-2 space-y-1">
                   <label className="label cursor-pointer justify-start gap-3">
                     <input type="radio" name="q4" className="radio radio-sm checked:bg-primary" />

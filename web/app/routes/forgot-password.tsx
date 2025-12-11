@@ -28,11 +28,11 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-base-200 flex items-center justify-center">
-      <div className="bg-base-100 w-full max-w-md mx-4 p-8 shadow-lg">
-        <h1 className="text-2xl font-semibold text-base-content mb-4">Wachtwoord vergeten</h1>
+    <div className="bg-base-200 flex min-h-screen items-center justify-center">
+      <div className="bg-base-100 mx-4 w-full max-w-md p-8 shadow-lg">
+        <h1 className="text-base-content mb-4 text-2xl font-semibold">Wachtwoord vergeten</h1>
 
-        <p className="text-sm mb-4">
+        <p className="mb-4 text-sm">
           Enter your email address. If it is registered with us, you will receive an email with a link to reset your
           password.
         </p>
@@ -45,7 +45,7 @@ export default function ForgotPasswordPage() {
             <input
               id="forgot-email"
               type="email"
-              className="input input-bordered input-sm w-full bg-base-100"
+              className="input input-bordered input-sm bg-base-100 w-full"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -53,13 +53,13 @@ export default function ForgotPasswordPage() {
           </div>
 
           {status && (
-            <div className="alert alert-success py-2 px-3 text-xs">
+            <div className="alert alert-success px-3 py-2 text-xs">
               <span>{status}</span>
             </div>
           )}
 
           {error && (
-            <div className="alert alert-error py-2 px-3 text-xs">
+            <div className="alert alert-error px-3 py-2 text-xs">
               <span>{error}</span>
             </div>
           )}
