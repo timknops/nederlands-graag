@@ -5,6 +5,7 @@ type Props = {
   setData: (data: OnboardingData) => void;
 };
 
+// Props is the information you give to a component.
 export default function NativeLanguage({ data, setData }: Props) {
   return (
     <div>
