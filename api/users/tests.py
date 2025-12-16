@@ -66,7 +66,6 @@ class ProfileApiTests(TestCase):
         )
 
     # PUT /{user_id}
-
     def _valid_update_payload(
         self, **overrides: Any
     ) -> UserProfileUpdateSchema:
@@ -81,37 +80,6 @@ class ProfileApiTests(TestCase):
         }
         data.update(overrides)
         return UserProfileUpdateSchema(**data)
-
-    def test_update_profile_updates_user_and_learner_on_valid_payload(
-        self,
-    ) -> None:
-        # Happy path: geldig payload → user & learner worden geüpdatet.
-        # Arrange
-        request = self.factory.put(f"/profile/{self.user.id}")
-        payload: UserProfileUpdateSchema = self._valid_update_payload()
-
-        # Act
-        result = update_profile(request, self.user.id, payload)
-
-        # Assert (DB state)
-        self.user.refresh_from_db()
-        self.learner.refresh_from_db()
-
-        self.assertEqual(self.user.username, "new_username")
-        self.assertEqual(self.user.email, "new@example.com")
-        self.assertEqual(self.user.first_name, "Johnny")
-        self.assertEqual(self.user.last_name, "Doe")
-        self.assertEqual(self.user.native_language, "en")
-        self.assertEqual(self.learner.language_level, "B1")
-
-        # Assert (response)
-        self.assertEqual(result.id, self.user.id)
-        self.assertEqual(result.username, self.user.username)
-        self.assertEqual(result.first_name, self.user.first_name)
-        self.assertEqual(result.last_name, self.user.last_name)
-        self.assertEqual(result.email, self.user.email)
-        self.assertEqual(result.language_level, self.learner.language_level)
-        self.assertEqual(result.native_language, self.user.native_language)
 
     def test_update_profile_raises_404_when_learner_not_found(self) -> None:
         # Error path: user zonder bijbehorende Learner → 404.

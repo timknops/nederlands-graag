@@ -34,7 +34,7 @@ def get_profile(request: HttpRequest, user_id: int) -> UserProfileSchema:
                         "lesson"
                     ),  # join with lessosn
                     to_attr="prefetched_lesson_progress",
-                    # prevent AttributeError
+                    # prevent attributeError
                 )
             )
             .get(user__id=user_id)
