@@ -1,5 +1,3 @@
-from typing import List
-
 from curriculum.models import Lesson, Theme
 from ninja import ModelSchema
 
@@ -18,12 +16,17 @@ class ThemeOut(ModelSchema):
         fields = ["id", "title", "description"]
 
 
-class ThemeWithLessonsOut(ThemeOut):
-    lessons: List[LessonOut]
+class ThemeWithCountOut(ThemeOut):
+    completed_lessons_count: int
+    lessons_count: int
 
     @staticmethod
-    def resolve_lessons(obj: Theme) -> List[Lesson]:
-        return list(obj.lessons.all()[:LESSON_PREVIEW_LIMIT])
+    def resolve_lessons_count(obj: Theme) -> int:
+        return obj.get_lessons_count()
+
+    @staticmethod
+    def resolve_completed_lessons_count(obj: Theme) -> int:
+        return getattr(obj, "completed_lessons_count", 0)
 
 
 class LessonWithProgressOut(LessonOut):
@@ -51,21 +54,3 @@ class LessonSearchOut(LessonOut):
     @staticmethod
     def resolve_completed(obj: Lesson) -> bool:
         return obj.get_completed()
-
-
-class ThemeWithProgressOut(ThemeOut):
-    progress: int
-    completed: bool
-    lessons: List[LessonWithProgressOut]
-
-    @staticmethod
-    def resolve_progress(obj: Theme) -> int:
-        return obj.get_progress()
-
-    @staticmethod
-    def resolve_completed(obj: Theme) -> bool:
-        return obj.get_completed()
-
-    @staticmethod
-    def resolve_lessons(obj: Theme) -> List[Lesson]:
-        return list(obj.lessons.all()[:LESSON_PREVIEW_LIMIT])

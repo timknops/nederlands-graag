@@ -1,28 +1,49 @@
 import random
 
-from curriculum.factories import (
-    LessonFactory,
-    LessonProgressFactory,
-    ThemeFactory,
-    ThemeProgressFactory,
-)
 from curriculum.models import (
     Lesson,
     LessonProgress,
     LessonProgressSnapshot,
     Theme,
-    ThemeProgress,
-    ThemeProgressSnapshot,
 )
 from django.core.management.base import BaseCommand
+from faker import Faker
 from users.factories import AdminFactory, LearnerFactory
-from users.models import Learner, User
+from users.models import LanguageLevel, Learner, User
 
-NUM_THEMES = 10
-NUM_UNPUBLISHED_THEMES = 2
-LESSONS_PER_THEME = 50
+fake = Faker()
+
+NUM_THEMES = 50
+NUM_UNPUBLISHED_THEMES = 4
+LESSONS_PER_THEME_MIN = 5
+LESSONS_PER_THEME_MAX = 30
 UNPUBLISHED_LESSONS_PER_THEME = 2
 NUM_LEARNERS = 3
+
+THEME_TITLES = [
+    "Dutch Basics",
+    "Everyday Conversations",
+    "Travel Essentials",
+    "Food & Dining",
+    "Workplace Dutch",
+    "Culture & Customs",
+    "Shopping & Services",
+    "Social Interactions",
+    "Health & Wellness",
+    "Leisure Activities",
+    "Dutch for Kids",
+    "Business Dutch",
+    "Dutch for Travelers",
+    "Everyday Life Vocabulary",
+    "Grammar Deep Dive",
+    "Idioms & Expressions",
+    "Listening Practice",
+    "Dutch News & Media",
+    "Pronunciation Workshop",
+    "Exam Preparation",
+    "Festivals & Traditions",
+    "Storytelling in Dutch",
+]
 
 
 class Command(BaseCommand):
@@ -70,60 +91,77 @@ class Command(BaseCommand):
 
         # Curriculum
         LessonProgressSnapshot.objects.all().delete()
-        ThemeProgressSnapshot.objects.all().delete()
         LessonProgress.objects.all().delete()
-        ThemeProgress.objects.all().delete()
         Lesson.objects.all().delete()
         Theme.objects.all().delete()
 
-    def _create_themes(self) -> list:
-        self.stdout.write(f"Creating {NUM_THEMES} published themes...")
-        themes = [ThemeFactory(order=i + 1) for i in range(NUM_THEMES)]
+    def _create_themes(self) -> list[Theme]:
+        total_themes = NUM_THEMES + NUM_UNPUBLISHED_THEMES
+        self.stdout.write(f"Creating {total_themes} themes (bulk)...")
 
-        self.stdout.write(
-            f"Creating {NUM_UNPUBLISHED_THEMES} unpublished themes..."
-        )
-        for i in range(NUM_UNPUBLISHED_THEMES):
+        themes = []
+        for i in range(total_themes):
+            title = THEME_TITLES[i % len(THEME_TITLES)]
+            if i >= len(THEME_TITLES):
+                title = f"{title} {i // len(THEME_TITLES) + 1}"
+
             themes.append(
-                ThemeFactory(order=NUM_THEMES + i + 1, is_published=False)
+                Theme(
+                    title=title,
+                    description=fake.paragraph(),
+                    order=i + 1,
+                    is_published=(i < NUM_THEMES),
+                )
             )
 
-        return themes
+        return Theme.objects.bulk_create(themes)
 
-    def _create_lessons(self, themes: list) -> list:
-        self.stdout.write(f"Creating {LESSONS_PER_THEME} lessons per theme...")
+    def _create_lessons(self, themes: list[Theme]) -> list[Lesson]:
+        self.stdout.write("Creating lessons (bulk)...")
+
+        language_levels = [level.value for level in LanguageLevel]
         lessons = []
-        for theme in themes:
-            for i in range(LESSONS_PER_THEME):
-                lessons.append(LessonFactory(theme=theme, order=i + 1))
-            # Add some unpublished lessons
-            for i in range(UNPUBLISHED_LESSONS_PER_THEME):
-                LessonFactory(
-                    theme=theme,
-                    order=LESSONS_PER_THEME + i + 1,
-                    is_published=False,
-                )
-        return lessons
 
-    def _create_learners(self) -> list:
+        for theme in themes:
+            num_published = random.randint(
+                LESSONS_PER_THEME_MIN, LESSONS_PER_THEME_MAX
+            )
+            total_lessons = num_published + UNPUBLISHED_LESSONS_PER_THEME
+
+            for i in range(total_lessons):
+                lessons.append(
+                    Lesson(
+                        title=fake.sentence(nb_words=3).rstrip("."),
+                        theme=theme,
+                        description=fake.paragraph(nb_sentences=5),
+                        language_level=random.choice(language_levels),
+                        order=i + 1,
+                        is_published=(i < num_published),
+                    )
+                )
+
+        self.stdout.write(f"Creating {len(lessons)} lessons...")
+        return Lesson.objects.bulk_create(lessons)
+
+    def _create_learners(self) -> list[Learner]:
         self.stdout.write(f"Creating {NUM_LEARNERS} learners...")
         return [LearnerFactory() for _ in range(NUM_LEARNERS)]
 
     def _create_progress(
-        self, learners: list, themes: list, lessons: list
+        self,
+        learners: list[Learner],
+        themes: list[Theme],
+        lessons: list[Lesson],
     ) -> None:
-        self.stdout.write("Creating progress for learners...")
-        for learner in learners:
-            # Progress for first 3 themes
-            for theme in themes[:3]:
-                ThemeProgressFactory(learner=learner, theme=theme)
+        self.stdout.write("Creating progress for learners (bulk)...")
 
+        progress_records = []
+
+        for learner in learners:
             # Get lessons from first 3 themes only
-            themes_with_progress = themes[:3]
+            theme_ids = {t.id for t in themes[:3]}
             lessons_in_themes = [
-                lesson
-                for lesson in lessons
-                if lesson.theme in themes_with_progress
+                lesson for lesson in lessons if lesson.theme_id in theme_ids
             ]
 
             # Add progress to ~40% of lessons in those themes
@@ -134,17 +172,23 @@ class Command(BaseCommand):
             for i, lesson in enumerate(lessons_to_progress):
                 # First 5 lessons are completed
                 if i < 5:
-                    LessonProgressFactory(
-                        learner=learner,
-                        lesson=lesson,
-                        progress=100,
-                        completed=True,
+                    progress_records.append(
+                        LessonProgress(
+                            learner=learner,
+                            lesson=lesson,
+                            progress=100,
+                            completed=True,
+                        )
                     )
                 else:
                     # Rest have random progress (not completed)
-                    LessonProgressFactory(
-                        learner=learner,
-                        lesson=lesson,
-                        progress=random.randint(10, 90),
-                        completed=False,
+                    progress_records.append(
+                        LessonProgress(
+                            learner=learner,
+                            lesson=lesson,
+                            progress=random.randint(10, 90),
+                            completed=False,
+                        )
                     )
+
+        LessonProgress.objects.bulk_create(progress_records)

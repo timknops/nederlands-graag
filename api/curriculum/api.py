@@ -3,8 +3,10 @@ from typing import List, Optional, TypeVar
 from django.db import models
 from django.db.models import (
     Case,
+    Count,
     IntegerField,
     Prefetch,
+    Q,
     QuerySet,
     Value,
     When,
@@ -15,13 +17,11 @@ from ninja import Router
 from ninja.pagination import paginate
 from users.models import LanguageLevel, Learner
 
-from .models import Lesson, LessonProgress, Theme, ThemeProgress
+from .models import Lesson, LessonProgress, Theme
 from .schemas import (
     LessonOut,
     LessonSearchOut,
-    ThemeOut,
-    ThemeWithLessonsOut,
-    ThemeWithProgressOut,
+    ThemeWithCountOut,
 )
 
 curriculum_router = Router(tags=["curriculum"])
@@ -46,86 +46,24 @@ def exclude_completed_lessons(qs: _LessonQS, learner: Learner) -> _LessonQS:
 
 @curriculum_router.get(
     "",
-    response=List[ThemeWithLessonsOut],
+    response=List[ThemeWithCountOut],
     summary="Get curriculum overview",
 )
 @paginate()
-def get_curriculum(request: HttpRequest) -> List[ThemeWithLessonsOut]:
-    themes = Theme.objects.filter(is_published=True).prefetch_related(
-        Prefetch("lessons", queryset=Lesson.objects.filter(is_published=True))
-    )
-    return list(themes)
-
-
-@curriculum_router.get(
-    "with-progress",
-    response=List[ThemeWithProgressOut],
-    summary="Get curriculum overview with user progress",
-)
-@paginate()
-def get_curriculum_with_progress(
-    request: HttpRequest,
-    language_level: Optional[LanguageLevel] = None,
-    hide_completed: bool = False,
-) -> List[ThemeWithProgressOut]:
+def get_curriculum(request: HttpRequest) -> QuerySet[Theme]:
     # TODO: Should come from auth
     learner = Learner.objects.first()
 
-    lessons_qs = Lesson.objects.filter(is_published=True)
-    if language_level:
-        lessons_qs = filter_by_language_level(lessons_qs, language_level)
-    if hide_completed:
-        lessons_qs = exclude_completed_lessons(lessons_qs, learner)
-
-    lessons_qs = (
-        lessons_qs.prefetch_related(
-            Prefetch(
-                "progress",
-                queryset=LessonProgress.objects.filter(learner=learner),
-                to_attr="user_progress",
-            )
-        )
-        .annotate(
-            sort_order=Case(
-                When(
-                    pk__in=LessonProgress.objects.filter(
-                        learner=learner, completed=True
-                    ).values("lesson_id"),
-                    then=Value(0),
-                ),
-                When(
-                    pk__in=LessonProgress.objects.filter(
-                        learner=learner, progress__gt=0
-                    ).values("lesson_id"),
-                    then=Value(1),
-                ),
-                default=Value(2),
-                output_field=IntegerField(),
-            )
-        )
-        .order_by("sort_order", "order")
-    )
-
-    themes = Theme.objects.filter(is_published=True).prefetch_related(
-        Prefetch(
-            "progress",
-            queryset=ThemeProgress.objects.filter(learner=learner),
-            to_attr="user_progress",
+    return Theme.objects.filter(is_published=True).annotate(
+        completed_lessons_count=Count(
+            "lessons",
+            filter=Q(lessons__is_published=True)
+            & Q(
+                lessons__progress__learner=learner,
+                lessons__progress__completed=True,
+            ),
         ),
-        Prefetch("lessons", queryset=lessons_qs),
     )
-
-    return list(themes)
-
-
-@curriculum_router.get(
-    "themes",
-    response=List[ThemeOut],
-    summary="Get all themes",
-)
-@paginate()
-def get_themes(request: HttpRequest) -> QuerySet[Theme]:
-    return Theme.objects.filter(is_published=True)
 
 
 @curriculum_router.get(
@@ -136,7 +74,9 @@ def get_themes(request: HttpRequest) -> QuerySet[Theme]:
 @paginate()
 def get_theme_lessons(request: HttpRequest, theme_id: int) -> QuerySet[Lesson]:
     theme = get_object_or_404(Theme, id=theme_id, is_published=True)
-    return theme.lessons.filter(is_published=True)
+    return theme.lessons.filter(is_published=True).order_by(
+        "language_level", "order"
+    )
 
 
 @curriculum_router.get(

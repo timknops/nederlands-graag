@@ -3,7 +3,6 @@ from curriculum.models import (
     Lesson,
     LessonProgress,
     Theme,
-    ThemeProgress,
 )
 from factory.django import DjangoModelFactory
 from faker import Faker
@@ -29,6 +28,18 @@ class ThemeFactory(DjangoModelFactory):
             "Social Interactions",
             "Health & Wellness",
             "Leisure Activities",
+            "Dutch for Kids",
+            "Business Dutch",
+            "Dutch for Travelers",
+            "Everyday Life Vocabulary",
+            "Grammar Deep Dive",
+            "Idioms & Expressions",
+            "Listening Practice",
+            "Dutch News & Media",
+            "Pronunciation Workshop",
+            "Exam Preparation",
+            "Festivals & Traditions",
+            "Storytelling in Dutch",
         ]
     )
     description = factory.Faker("paragraph")
@@ -50,16 +61,6 @@ class LessonFactory(DjangoModelFactory):
     )
     order = factory.Sequence(lambda n: n + 1)
     is_published = True
-
-
-class ThemeProgressFactory(DjangoModelFactory):
-    class Meta:
-        model = ThemeProgress
-
-    learner = factory.SubFactory(LearnerFactory)
-    theme = factory.SubFactory(ThemeFactory)
-    progress = factory.Faker("random_int", min=0, max=100)
-    completed = factory.LazyAttribute(lambda obj: obj.progress == 100)
 
 
 class LessonProgressFactory(DjangoModelFactory):
