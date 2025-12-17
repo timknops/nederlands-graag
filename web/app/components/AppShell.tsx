@@ -78,7 +78,7 @@ export default function AppShell() {
       <input id="app-drawer" type="checkbox" className="drawer-toggle" />
 
       <div className="drawer-content">
-        <nav className="navbar bg-base-300 w-full">
+        <nav className="navbar bg-base-200 border-base-300 w-full border-b">
           <label htmlFor="app-drawer" aria-label="open sidebar" className="btn btn-square btn-ghost">
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -105,7 +105,7 @@ export default function AppShell() {
 
       <div className="drawer-side is-drawer-close:overflow-visible">
         <label htmlFor="app-drawer" aria-label="close sidebar" className="drawer-overlay"></label>
-        <div className="bg-base-200 is-drawer-close:w-14 is-drawer-open:w-64 flex min-h-full flex-col items-start">
+        <div className="bg-base-200 border-base-300 is-drawer-close:w-14 is-drawer-open:w-52 flex min-h-full flex-col items-start gap-1 border-r">
           <div className="border-base-300 flex h-16 w-full items-center gap-3 border-b px-3">
             <div className="bg-primary text-primary-content flex size-8 shrink-0 items-center justify-center rounded-lg font-bold">
               NG
@@ -113,7 +113,7 @@ export default function AppShell() {
             <span className="is-drawer-close:hidden font-bold whitespace-nowrap">Nederlands Graag</span>
           </div>
 
-          <ul className="menu w-full grow">
+          <ul className="menu w-full grow gap-1">
             {navItems.map((item) => (
               <li key={item.href}>
                 <NavLink
