@@ -22,7 +22,7 @@ class ThemeWithCountOut(ThemeOut):
 
     @staticmethod
     def resolve_lessons_count(obj: Theme) -> int:
-        return obj.get_lessons_count()
+        return getattr(obj, "total_lessons_count", 0)
 
     @staticmethod
     def resolve_completed_lessons_count(obj: Theme) -> int:

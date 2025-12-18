@@ -1,21 +1,19 @@
-import { LANGUAGE_LEVELS, type LanguageLevel } from '~/types/curriculum';
+import { THEME_SORT_OPTIONS, type ThemeSortOption } from '~/types/curriculum';
 
 interface FilterButtonProps {
-  languageLevel: LanguageLevel | '';
+  sortOption: ThemeSortOption;
   hideCompleted: boolean;
-  setLanguageLevel: (value: string) => void;
+  setSortOption: (value: ThemeSortOption) => void;
   setHideCompleted: (value: boolean) => void;
-  onClearFilters: () => void;
 }
 
 export default function FilterButton({
-  languageLevel,
+  sortOption,
   hideCompleted,
-  setLanguageLevel,
+  setSortOption,
   setHideCompleted,
-  onClearFilters,
 }: FilterButtonProps) {
-  const hasActiveFilters = languageLevel || hideCompleted;
+  const hasActiveFilters = sortOption !== 'most_progress' || hideCompleted;
 
   return (
     <div className="dropdown dropdown-end">
@@ -32,30 +30,33 @@ export default function FilterButton({
           />
         </svg>
       </button>
-      <div className="dropdown-content bg-base-100 border-base-300 z-10 mt-2 w-56 rounded-xl border shadow-xl">
-        <div className="border-base-300 border-b px-3 py-2">
-          <span className="text-base-content/50 text-xs font-medium tracking-wide uppercase">Filters</span>
-        </div>
-
-        <div className="flex flex-col gap-4 p-3">
-          <div>
-            <span className="mb-1.5 block text-sm font-medium">Level</span>
-            <select
-              className="select select-bordered select-sm w-full"
-              value={languageLevel}
-              onChange={(e) => setLanguageLevel(e.target.value)}
+      <div className="dropdown-content bg-base-100 border-base-300 z-10 mt-2 w-48 rounded-xl border shadow-xl">
+        <div className="flex flex-col p-1">
+          <span className="text-base-content/50 px-2 py-2 text-xs tracking-wide uppercase">Sort by</span>
+          {THEME_SORT_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={`btn btn-sm btn-block justify-start gap-2 ${
+                sortOption === option.value ? 'btn-soft btn-primary' : 'btn-ghost'
+              }`}
+              onMouseDown={() => setSortOption(option.value)}
             >
-              <option value="">All levels</option>
-              {LANGUAGE_LEVELS.map((level) => (
-                <option key={level} value={level}>
-                  {level}
-                </option>
-              ))}
-            </select>
-          </div>
+              <input
+                type="radio"
+                name="sort-option"
+                className="radio radio-primary radio-xs pointer-events-none"
+                checked={sortOption === option.value}
+                readOnly
+              />
+              {option.label}
+            </button>
+          ))}
 
-          <label className="flex cursor-pointer items-center justify-between">
-            <span className="text-sm font-medium">Hide completed</span>
+          <div className="border-base-300 my-1 border-t" />
+
+          <label className="hover:bg-base-200 flex cursor-pointer items-center justify-between rounded-lg px-2 py-1.5">
+            <span className="text-sm">Hide completed</span>
             <input
               type="checkbox"
               className="toggle toggle-sm toggle-primary"
@@ -63,12 +64,6 @@ export default function FilterButton({
               onChange={(e) => setHideCompleted(e.target.checked)}
             />
           </label>
-
-          {hasActiveFilters && (
-            <button type="button" className="btn btn-primary btn-soft btn-sm w-full" onClick={onClearFilters}>
-              Clear filters
-            </button>
-          )}
         </div>
       </div>
     </div>

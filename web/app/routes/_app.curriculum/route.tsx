@@ -1,9 +1,10 @@
 import { useSearchParams } from 'react-router';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useCallback, useState } from 'react';
-import { type LanguageLevel } from '~/types/curriculum';
+import { THEME_SORT_OPTIONS, type ThemeSortOption } from '~/types/curriculum';
 import { curriculumApi } from '~/api/curriculum';
 import ErrorState from '~/components/ErrorState';
+import FilterBadge from '~/components/FilterBadge';
 import ThemeCard from './ThemeCard';
 import FilterButton from './FilterButton';
 import SearchBar from './SearchBar';
@@ -35,7 +36,7 @@ let hasInitialized = false;
 
 export default function Curriculum() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const languageLevel = (searchParams.get('language_level') ?? '') as LanguageLevel | '';
+  const sortOption = (searchParams.get('sort') ?? 'most_progress') as ThemeSortOption;
   const hideCompleted = searchParams.get('hide_completed') === 'true';
   const searchQuery = searchParams.get('q') ?? '';
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -51,10 +52,10 @@ export default function Curriculum() {
     }
   }, []);
 
-  const setLanguageLevel = (value: string) => {
+  const setSortOption = (value: ThemeSortOption) => {
     setSearchParams((prev) => {
-      if (value) prev.set('language_level', value);
-      else prev.delete('language_level');
+      if (value && value !== 'most_progress') prev.set('sort', value);
+      else prev.delete('sort');
       return prev;
     });
   };
@@ -80,9 +81,10 @@ export default function Curriculum() {
 
   // Browse mode query (themes)
   const browseQuery = useInfiniteQuery({
-    queryKey: ['curriculum', pageSize],
+    queryKey: ['curriculum', pageSize, sortOption],
     queryFn: ({ pageParam = 0 }) =>
       curriculumApi.getThemes({
+        sort: sortOption,
         limit: pageSize,
         offset: pageParam,
       }),
@@ -140,35 +142,30 @@ export default function Curriculum() {
 
   return (
     <main className="flex flex-col">
-      <section className="flex flex-col items-center justify-start px-4 pt-8 pb-8">
+      <section className="flex flex-col items-center justify-start px-4 pt-4 pb-8">
         <h1 className="pb-6 text-center text-4xl font-semibold">Find your lesson</h1>
         <div className="flex w-full max-w-lg items-center gap-2">
           <SearchBar value={searchQuery} onChange={setSearchQuery} />
-
-          {isSearchMode && (
-            <FilterButton
-              languageLevel={languageLevel}
-              hideCompleted={hideCompleted}
-              setLanguageLevel={setLanguageLevel}
-              setHideCompleted={setHideCompleted}
-              onClearFilters={() => {
-                setSearchParams((prev) => {
-                  prev.delete('language_level');
-                  prev.delete('hide_completed');
-                  return prev;
-                });
-              }}
-            />
-          )}
+          <FilterButton
+            sortOption={sortOption}
+            hideCompleted={hideCompleted}
+            setSortOption={setSortOption}
+            setHideCompleted={setHideCompleted}
+          />
         </div>
 
-        {/* Active filter badges - only show in search mode */}
-        {/* {isSearchMode && (
+        {/* Active filter badges */}
+        {(sortOption !== 'most_progress' || hideCompleted) && (
           <div className="flex min-h-11 flex-wrap justify-center gap-2 pt-4">
-            {languageLevel && <FilterBadge label={`Level: ${languageLevel}`} onClear={() => setLanguageLevel('')} />}
+            {sortOption !== 'most_progress' && (
+              <FilterBadge
+                label={`Sort: ${THEME_SORT_OPTIONS.find((o) => o.value === sortOption)?.label}`}
+                onClear={() => setSortOption('most_progress')}
+              />
+            )}
             {hideCompleted && <FilterBadge label="Hiding completed" onClear={() => setHideCompleted(false)} />}
           </div>
-        )} */}
+        )}
       </section>
 
       {isLoading && (

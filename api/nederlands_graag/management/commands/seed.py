@@ -158,20 +158,36 @@ class Command(BaseCommand):
         progress_records = []
 
         for learner in learners:
-            # Get lessons from first 3 themes only
-            theme_ids = {t.id for t in themes[:3]}
-            lessons_in_themes = [
-                lesson for lesson in lessons if lesson.theme_id in theme_ids
+            # First 2 themes: complete ALL published lessons
+            completed_theme_ids = {t.id for t in themes[:2]}
+            for lesson in lessons:
+                is_in_completed = lesson.theme_id in completed_theme_ids
+                if is_in_completed and lesson.is_published:
+                    progress_records.append(
+                        LessonProgress(
+                            learner=learner,
+                            lesson=lesson,
+                            progress=100,
+                            completed=True,
+                        )
+                    )
+
+            # Next 2 themes: partial progress
+            partial_theme_ids = {t.id for t in themes[2:4]}
+            lessons_in_partial = [
+                lesson
+                for lesson in lessons
+                if lesson.theme_id in partial_theme_ids and lesson.is_published
             ]
 
-            # Add progress to ~40% of lessons in those themes
+            # Add progress to ~50% of lessons in those themes
             lessons_to_progress = random.sample(
-                lessons_in_themes, k=min(len(lessons_in_themes), 25)
+                lessons_in_partial, k=len(lessons_in_partial) // 2
             )
 
             for i, lesson in enumerate(lessons_to_progress):
-                # First 5 lessons are completed
-                if i < 5:
+                # First half completed, rest in progress
+                if i < len(lessons_to_progress) // 2:
                     progress_records.append(
                         LessonProgress(
                             learner=learner,
@@ -181,7 +197,6 @@ class Command(BaseCommand):
                         )
                     )
                 else:
-                    # Rest have random progress (not completed)
                     progress_records.append(
                         LessonProgress(
                             learner=learner,

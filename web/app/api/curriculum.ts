@@ -1,20 +1,20 @@
 import { apiFetch } from '~/lib/api';
-import type { CurriculumResponse, SearchResponse } from '~/types/curriculum';
+import type { CurriculumResponse, SearchResponse, ThemeSortOption } from '~/types/curriculum';
 
-export interface CurriculumFilters {
-  // languageLevel?: LanguageLevel | '';
-  // hideCompleted?: boolean;
+export interface ThemeFilters {
+  sort?: ThemeSortOption;
   limit?: number;
   offset?: number;
 }
 
-export interface SearchFilters extends CurriculumFilters {
+export interface SearchFilters extends ThemeFilters {
   query: string;
 }
 
 export const curriculumApi = {
-  getThemes: (filters: CurriculumFilters = {}) => {
+  getThemes: (filters: ThemeFilters = {}) => {
     const params = new URLSearchParams();
+    if (filters.sort) params.set('sort', filters.sort);
     if (filters.limit) params.set('limit', String(filters.limit));
     if (filters.offset) params.set('offset', String(filters.offset));
 

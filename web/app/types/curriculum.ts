@@ -1,6 +1,15 @@
 export const LANGUAGE_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
 export type LanguageLevel = (typeof LANGUAGE_LEVELS)[number];
 
+export const THEME_SORT_OPTIONS = [
+  { value: 'most_progress', label: 'Most progress' },
+  { value: 'most_lessons', label: 'Most lessons' },
+  { value: 'least_lessons', label: 'Least lessons' },
+  { value: 'alphabetical', label: 'A-Z' },
+  { value: 'alphabetical_desc', label: 'Z-A' },
+] as const;
+export type ThemeSortOption = (typeof THEME_SORT_OPTIONS)[number]['value'];
+
 export interface Lesson {
   id: number;
   title: string;

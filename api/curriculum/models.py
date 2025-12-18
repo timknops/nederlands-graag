@@ -18,14 +18,6 @@ class Theme(models.Model):
     def __str__(self) -> str:
         return self.title
 
-    def get_completed_lessons_count(self, learner: Learner) -> int:
-        return LessonProgress.objects.filter(
-            learner=learner, lesson__theme=self, completed=True
-        ).count()
-
-    def get_lessons_count(self) -> int:
-        return self.lessons.filter(is_published=True).count()
-
 
 class Lesson(models.Model):
     title = models.CharField(max_length=255)

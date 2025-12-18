@@ -113,7 +113,7 @@ export default function AppShell() {
             <span className="is-drawer-close:hidden font-bold whitespace-nowrap">Nederlands Graag</span>
           </div>
 
-          <ul className="menu w-full grow gap-1">
+          <ul className="menu w-full grow gap-1 pt-1">
             {navItems.map((item) => (
               <li key={item.href}>
                 <NavLink
