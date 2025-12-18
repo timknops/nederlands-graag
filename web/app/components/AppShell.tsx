@@ -98,7 +98,7 @@ export default function AppShell() {
           <div className="px-4 text-lg font-semibold">{pageTitle}</div>
         </nav>
 
-        <main className="p-4">
+        <main className="px-4 pt-4 md:px-8 md:pt-8">
           <Outlet />
         </main>
       </div>

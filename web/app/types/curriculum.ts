@@ -14,9 +14,8 @@ export interface Theme {
   id: number;
   title: string;
   description: string;
-  progress: number;
-  completed: boolean;
-  lessons: Lesson[];
+  completed_lessons_count: number;
+  lessons_count: number;
 }
 
 export interface CurriculumResponse {
