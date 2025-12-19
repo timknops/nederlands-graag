@@ -10,10 +10,13 @@ django-extensions==4.1
 django-ninja==1.5.0
 django-stubs==5.2.7
 django-stubs-ext==5.2.7
+dnspython==2.8.0
+email-validator==2.3.0
 factory_boy==3.3.3
 Faker==38.2.0
 filelock==3.20.0
 identify==2.6.15
+idna==3.11
 mypy==1.18.2
 mypy_extensions==1.1.0
 nodeenv==1.9.1
