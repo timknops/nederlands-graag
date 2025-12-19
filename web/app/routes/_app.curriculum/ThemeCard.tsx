@@ -15,8 +15,8 @@ export default function ThemeCard({ theme }: { theme: Theme }) {
         <img src={`https://picsum.photos/seed/theme-${theme.id}/400/200`} alt="" className="h-36 w-full object-cover" />
 
         {/* Progress bar at bottom of image, need to be custom instead of daisyui progress bar, because we need to make the corners square */}
-        <div className="bg-base-300 absolute right-0 bottom-0 left-0 h-1">
-          <div className="bg-primary h-full transition-all duration-500" style={{ width: `${progress}%` }} />
+        <div className="bg-base-300 absolute right-0 bottom-0 left-0 h-1 border-0">
+          <div className="bg-primary h-full" style={{ width: `${progress}%` }} />
         </div>
 
         {allCompleted && (

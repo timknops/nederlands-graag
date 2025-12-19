@@ -92,6 +92,7 @@ def _apply_theme_sort(
 def get_curriculum(
     request: HttpRequest,
     sort: ThemeSortOption = ThemeSortOption.MOST_PROGRESS,
+    hide_completed: bool = False,
 ) -> QuerySet[Theme]:
     # TODO: Should come from auth
     learner = Learner.objects.first()
@@ -110,6 +111,9 @@ def get_curriculum(
             "lessons", filter=Q(lessons__is_published=True), distinct=True
         ),
     )
+
+    if hide_completed:
+        qs = qs.exclude(completed_lessons_count=F("total_lessons_count"))
 
     return _apply_theme_sort(qs, sort)
 

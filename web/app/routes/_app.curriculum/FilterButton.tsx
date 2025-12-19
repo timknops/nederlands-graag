@@ -41,6 +41,12 @@ export default function FilterButton({
                 sortOption === option.value ? 'btn-soft btn-primary' : 'btn-ghost'
               }`}
               onMouseDown={() => setSortOption(option.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  setSortOption(option.value);
+                  e.preventDefault();
+                }
+              }}
             >
               <input
                 type="radio"
@@ -55,15 +61,20 @@ export default function FilterButton({
 
           <div className="border-base-300 my-1 border-t" />
 
-          <label className="hover:bg-base-200 flex cursor-pointer items-center justify-between rounded-lg px-2 py-1.5">
-            <span className="text-sm">Hide completed</span>
+          <button
+            type="button"
+            className="hover:bg-base-200 flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1.5"
+            onClick={() => setHideCompleted(!hideCompleted)}
+          >
+            <span className="text-sm select-none">Hide completed</span>
             <input
               type="checkbox"
-              className="toggle toggle-sm toggle-primary"
+              className="toggle toggle-sm toggle-primary pointer-events-none"
               checked={hideCompleted}
-              onChange={(e) => setHideCompleted(e.target.checked)}
+              tabIndex={-1}
+              readOnly
             />
-          </label>
+          </button>
         </div>
       </div>
     </div>

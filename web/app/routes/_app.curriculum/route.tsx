@@ -81,10 +81,11 @@ export default function Curriculum() {
 
   // Browse mode query (themes)
   const browseQuery = useInfiniteQuery({
-    queryKey: ['curriculum', pageSize, sortOption],
+    queryKey: ['curriculum', pageSize, sortOption, hideCompleted],
     queryFn: ({ pageParam = 0 }) =>
       curriculumApi.getThemes({
         sort: sortOption,
+        hideCompleted,
         limit: pageSize,
         offset: pageParam,
       }),
@@ -99,10 +100,11 @@ export default function Curriculum() {
 
   // Search mode query
   const searchQueryResult = useInfiniteQuery({
-    queryKey: ['curriculum-search', searchQuery],
+    queryKey: ['curriculum-search', searchQuery, hideCompleted],
     queryFn: ({ pageParam = 0 }) =>
       curriculumApi.searchLessons({
         query: searchQuery,
+        hideCompleted,
         limit: SEARCH_PAGE_SIZE,
         offset: pageParam,
       }),
