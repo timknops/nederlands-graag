@@ -1,4 +1,5 @@
 import { Outlet, NavLink, useLocation, useMatches } from 'react-router';
+import { useTitle } from '~/lib/title-context';
 
 /**
  * Route handle interface for customizing AppShell behavior.
@@ -63,6 +64,7 @@ const navItems = [
 export default function AppShell() {
   const location = useLocation();
   const matches = useMatches();
+  const dynamicTitle = useTitle();
 
   // Get title from route handle, or default to current nav item label
   const routeTitle = matches
@@ -71,7 +73,8 @@ export default function AppShell() {
     .find((match) => (match.handle as RouteHandle)?.title)?.handle as RouteHandle | undefined;
 
   const defaultTitle = navItems.find((item) => location.pathname.startsWith(item.href))?.label;
-  const pageTitle = routeTitle?.title ?? defaultTitle ?? 'Nederlands Graag';
+  // Priority: dynamic title > route handle > nav item label > default
+  const pageTitle = dynamicTitle ?? routeTitle?.title ?? defaultTitle ?? 'Nederlands Graag';
 
   return (
     <div className="drawer lg:drawer-open">
