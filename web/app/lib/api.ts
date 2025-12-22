@@ -1,5 +1,4 @@
 const API_BASE = 'http://localhost:8000/api/v1';
-
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -10,124 +9,109 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
+/**
+ * Read a cookie value by name from document.cookie.
+ */
+function getCookie(name: string): string | null {
+  const match = document.cookie.match(new RegExp('(^|; )' + name + '=([^;]*)'));
+  return match ? decodeURIComponent(match[2]) : null;
+}
+
+/**
+ * Ensures we have a CSRF token available for Django.
+ *
+ * - First, try to read "csrftoken" from cookies (fast).
+ * - If not available, call GET /auth/csrf to let Django set the CSRF cookie
+ *   and return the token in JSON.
+ */
+async function ensureCsrfToken(): Promise<string> {
+  const tokenFromCookie = getCookie('csrftoken');
+  if (tokenFromCookie) return tokenFromCookie;
+
+  const res = await fetch(`${API_BASE}/auth/csrf`, {
+    method: 'GET',
+    credentials: 'include', // IMPORTANT: include cookies (session + csrf cookie)
+  });
+
+  if (!res.ok) throw new ApiError(res.status, 'Failed to fetch CSRF token');
+  const data = (await res.json()) as { csrfToken: string };
+  return data.csrfToken;
+}
+
+function needsCsrf(method?: string) {
+  const m = (method || 'GET').toUpperCase();
+  return ['POST', 'PUT', 'PATCH', 'DELETE'].includes(m);
+}
+
+/**
+ * Generic helper to call the API.
+ *
+ * - Adds JSON Content-Type automatically if you provide a body.
+ * - Adds X-CSRFToken header for mutating requests.
+ * - Always sends credentials (cookies) so Django sessions work.
+ * - Parses JSON response.
+ * - If response is not ok, throws ApiError with a useful message.
+ */
+export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const method = (options.method || 'GET').toUpperCase();
+
+  const headers: Record<string, string> = {
+    ...(options.headers as Record<string, string> | undefined),
+  };
+
+  if (!headers['Content-Type'] && options.body) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  if (needsCsrf(method)) {
+    const token = await ensureCsrfToken();
+    headers['X-CSRFToken'] = token;
+  }
+
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      // TODO: Add auth header once implemented
-      // 'Authorization': `Bearer ${getToken()}`,
-      ...options?.headers,
-    },
+    method,
+    headers,
+    credentials: 'include',
   });
+
+  // Try to parse JSON. If response has no JSON body, fallback to {}
+  const data: unknown = await res.json().catch(() => ({}) as unknown);
+
+  // Small helper to check if something is an object
+  const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
   if (!res.ok) {
-    throw new ApiError(res.status, `API error: ${res.status}`);
+    const detail = isRecord(data) ? data['detail'] : undefined;
+    const msg = typeof detail === 'string' ? detail : JSON.stringify(detail ?? data);
+
+    throw new ApiError(res.status, msg);
   }
 
-  return res.json();
+  // If ok, return typed data
+  return data as T;
 }
 
-export async function registerUser(username: string, email: string, password: string) {
-  const res = await fetch(`${API_BASE}/auth/registration/`, {
+export async function registerUser(username: string, email: string, password: string, confirmPassword: string) {
+  return apiFetch<{ detail: string; username?: string }>('/auth/signup', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      username,
-      email,
-      password1: password,
-      password2: password,
-    }),
+    body: JSON.stringify({ username, email, password1: password, password2: confirmPassword }),
   });
-
-  const data = await res.json().catch(() => ({}));
-
-  if (!res.ok) {
-    const detail =
-      data.detail || (data.email && data.email[0]) || (data.password1 && data.password1[0]) || 'Registratie mislukt';
-
-    throw new Error(detail);
-  }
-
-  return data;
 }
 
-export async function loginUser(email: string, password: string) {
-  const res = await fetch(`${API_BASE}/auth/login/`, {
+export async function loginUser(username: string, password: string) {
+  return apiFetch<{ detail: string }>('/auth/login', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ username, password }),
   });
-
-  const data = await res.json().catch(() => ({}));
-
-  if (!res.ok) {
-    const detail = data.detail || (data.non_field_errors && data.non_field_errors[0]) || 'Onjuiste inloggegevens';
-
-    throw new Error(detail);
-  }
-
-  return data as { key: string };
 }
 
-export async function getCurrentUser(token: string) {
-  const res = await fetch(`${API_BASE}/auth/user/`, {
-    headers: {
-      Authorization: `Token ${token}`,
-    },
+export async function getCurrentUser() {
+  return apiFetch<{ username: string; email?: string }>('/auth/me', {
+    method: 'GET',
   });
-
-  if (!res.ok) throw new Error('Kon gebruiker niet ophalen');
-  return res.json();
 }
 
-export async function logoutUser(token: string) {
-  const res = await fetch(`${API_BASE}/auth/logout/`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Token ${token}`,
-    },
-  });
-
-  if (!res.ok) throw new Error('Kon uitloggen niet voltooien');
-  return res.json();
-}
-
-export async function requestPasswordReset(email: string) {
-  const res = await fetch(`${API_BASE}/auth/password/reset/`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
-  });
-
-  const data = await res.json().catch(() => ({}));
-
-  if (!res.ok) {
-    const detail = data.detail || 'Kon wachtwoord reset niet starten';
-    throw new Error(detail);
-  }
-
-  return data;
-}
-
-export async function confirmPasswordReset(uid: string, token: string, newPassword: string) {
-  const res = await fetch(`${API_BASE}/auth/password/reset/confirm/`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      uid,
-      token,
-      new_password1: newPassword,
-      new_password2: newPassword,
-    }),
-  });
-
-  const data = await res.json().catch(() => ({}));
-
-  if (!res.ok) {
-    const detail = data.detail || 'Kon wachtwoord niet resetten';
-    throw new Error(detail);
-  }
-
-  return data;
+export async function logoutUser() {
+  return apiFetch<{ detail: string }>('/auth/logout', { method: 'POST' });
 }

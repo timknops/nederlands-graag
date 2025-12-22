@@ -6,9 +6,9 @@ import { useAuth } from '../auth';
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { refreshUser } = useAuth();
 
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
 
   const [error, setError] = useState<string | null>(null);
@@ -20,15 +20,11 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const data = await loginUser(email, password);
-      login(data.key);
-      navigate('/profiledemo');
+      await loginUser(username, password);
+      await refreshUser();
+      navigate('/curriculum');
     } catch (err: unknown) {
-      if (err instanceof Error) {
-        setError(err.message || 'Wrong login credentials');
-      } else {
-        setError('Wrong login credentials');
-      }
+      setError(err instanceof Error ? err.message : 'Wrong login credentials');
     } finally {
       setLoading(false);
     }
@@ -42,22 +38,19 @@ export default function LoginPage() {
         <div className="flex justify-center">
           <div className="bg-base-200 w-full max-w-sm p-8">
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Email veld */}
               <div className="form-control mt-2">
-                <label className="label" htmlFor="login-email">
-                  <span className="label-text text-xs">E-mail</span>
+                <label className="label" htmlFor="login-username">
+                  <span className="label-text text-xs">Username</span>
                 </label>
                 <input
-                  id="login-email"
-                  type="email"
+                  id="login-username"
+                  type="text"
                   className="input input-bordered input-sm bg-base-100 w-full"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
                   required
                 />
               </div>
-
-              {/* Password veld */}
               <div className="form-control">
                 <label className="label" htmlFor="login-password">
                   <span className="label-text text-xs">Password</span>
@@ -70,12 +63,6 @@ export default function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                 />
-              </div>
-
-              <div className="flex justify-end">
-                <Link to="/forgot-password" className="btn btn-link btn-xs p-0 text-xs no-underline">
-                  Forgot password?
-                </Link>
               </div>
 
               {error && (
@@ -96,20 +83,7 @@ export default function LoginPage() {
             </form>
 
             <div className="mt-4 text-center text-xs">
-              <p>Or log in using</p>
-              <div className="mt-2 flex justify-center gap-2">
-                <button className="btn btn-xs btn-circle">
-                  <span className="text-xs font-bold">f</span>
-                </button>
-                <button className="btn btn-xs btn-circle">
-                  <span className="text-xs font-bold">t</span>
-                </button>
-                <button className="btn btn-xs btn-circle">
-                  <span className="text-xs font-bold">G</span>
-                </button>
-              </div>
-
-              <p className="mt-6">Or sign up using</p>
+              <p>Or sign up using</p>
               <Link to="/register" className="link mt-1 inline-block text-xs">
                 Sign up
               </Link>

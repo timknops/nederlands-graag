@@ -1,11 +1,11 @@
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { registerUser, loginUser } from '../lib/api';
+import { registerUser } from '../lib/api';
 import { useAuth } from '../auth';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { refreshUser } = useAuth();
 
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -27,16 +27,13 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
-      await registerUser(username, email, password);
-      const data = await loginUser(email, password);
-      login(data.key);
-      navigate('/profiledemo');
+      await registerUser(username, email, password, confirmPassword);
+
+      await refreshUser();
+
+      navigate('/curriculum');
     } catch (err: unknown) {
-      if (err instanceof Error) {
-        setError(err.message || 'Er ging iets mis tijdens registreren');
-      } else {
-        setError('Er ging iets mis tijdens registreren');
-      }
+      setError(err instanceof Error ? err.message : 'Er ging iets mis tijdens registreren');
     } finally {
       setLoading(false);
     }
@@ -48,10 +45,8 @@ export default function RegisterPage() {
         <h1 className="text-base-content mb-8 text-2xl font-semibold">Register</h1>
 
         <div className="flex justify-center">
-          {/* grijze register box */}
           <div className="bg-base-200 w-full max-w-sm p-8">
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Username – wordt niet naar backend gestuurd zolang allauth username niet gebruikt */}
               <div className="form-control">
                 <label className="label" htmlFor="register-username">
                   <span className="label-text text-xs">Username</span>
@@ -62,6 +57,7 @@ export default function RegisterPage() {
                   className="input input-bordered input-sm bg-base-100 w-full"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
+                  required
                 />
               </div>
 
@@ -125,21 +121,7 @@ export default function RegisterPage() {
               </div>
             </form>
 
-            {/* social rij */}
             <div className="mt-4 text-center text-xs">
-              <p>Or Sign Up using</p>
-              <div className="mt-2 flex justify-center gap-2">
-                <button className="btn btn-xs btn-circle">
-                  <span className="text-xs font-bold">f</span>
-                </button>
-                <button className="btn btn-xs btn-circle">
-                  <span className="text-xs font-bold">t</span>
-                </button>
-                <button className="btn btn-xs btn-circle">
-                  <span className="text-xs font-bold">G</span>
-                </button>
-              </div>
-
               <p className="mt-6">Already have an account?</p>
               <Link to="/login" className="link mt-1 inline-block text-xs">
                 Login

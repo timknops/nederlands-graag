@@ -17,26 +17,19 @@ Including another URLconf
 
 from curriculum.api import curriculum_router
 from debug_toolbar.toolbar import debug_toolbar_urls
-from dj_rest_auth.views import PasswordResetConfirmView
 from django.contrib import admin
-from django.urls import include, path, re_path
+from django.urls import include, path
 from ninja import NinjaAPI
+from ninja.security import django_auth
+from users.api import auth_router
 
-api = NinjaAPI()
+api = NinjaAPI(auth=django_auth)
 
 api.add_router("curriculum", curriculum_router)
-
+api.add_router("auth", auth_router)
 
 urlpatterns = [
-    re_path(
-        r"^password-reset-confirm/(?P<uidb64>[0-9A-Za-z_\-]+)/(?P<token>.+)/$",
-        PasswordResetConfirmView.as_view(),
-        name="password_reset_confirm",
-    ),
     path("admin/", admin.site.urls),
     path("api/v1/", api.urls),
-    path("api/v1/auth/", include("dj_rest_auth.urls")),
-    path(
-        "api/v1/auth/registration/", include("dj_rest_auth.registration.urls")
-    ),
+    path("api/v1/accounts/", include("allauth.urls")),
 ] + debug_toolbar_urls()

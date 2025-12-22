@@ -1,4 +1,6 @@
-import { Outlet, NavLink, useLocation, useMatches } from 'react-router';
+import { Outlet, NavLink, useLocation, useMatches, useNavigate } from 'react-router';
+import { getCurrentUser, logoutUser } from '~/lib/api';
+import { useEffect, useState } from 'react';
 
 /**
  * Route handle interface for customizing AppShell behavior.
@@ -73,6 +75,32 @@ export default function AppShell() {
   const defaultTitle = navItems.find((item) => location.pathname.startsWith(item.href))?.label;
   const pageTitle = routeTitle?.title ?? defaultTitle ?? 'Nederlands Graag';
 
+  type Me = { username: string; email?: string };
+
+  const navigate = useNavigate();
+  const [me, setMe] = useState<Me | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const user = await getCurrentUser();
+        setMe(user);
+      } catch {
+        setMe(null);
+      }
+    })();
+    // dependency array is empty to run only on mount
+  }, []);
+
+  async function handleLogout() {
+    try {
+      await logoutUser();
+    } finally {
+      setMe(null);
+      navigate('/login');
+    }
+  }
+
   return (
     <div className="drawer lg:drawer-open">
       <input id="app-drawer" type="checkbox" className="drawer-toggle" />
@@ -130,9 +158,19 @@ export default function AppShell() {
             ))}
           </ul>
 
-          <div className="border-base-300 is-drawer-close:hidden border-t px-4 py-3">
-            <span className="text-base-content/50 text-xs whitespace-nowrap">© 2024 Nederlands Graag</span>
-          </div>
+          {me ? (
+            <>
+              <div className="text-base-content/60 text-xs">Ingelogd als</div>
+              <div className="truncate text-sm font-medium">{me.username}</div>
+              <button type="button" onClick={handleLogout} className="btn btn-sm btn-outline w-full">
+                Logout
+              </button>
+            </>
+          ) : (
+            <NavLink to="/login" className="btn btn-sm btn-primary w-full">
+              Login
+            </NavLink>
+          )}
         </div>
       </div>
     </div>

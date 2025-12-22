@@ -1,56 +1,59 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { getCurrentUser, logoutUser } from './lib/api';
 
-type AuthContextType = {
-  token: string | null;
-  isAuthenticated: boolean;
-  login: (token: string) => void;
-  logout: () => void;
+type User = { username: string; email?: string };
+
+type AuthContextValue = {
+  user: User | null;
+  loading: boolean;
+  refreshUser: () => Promise<void>;
+  logout: () => Promise<void>;
 };
 
-// We maken een context die deze waarden gaat bevatten
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const AuthContext = createContext<AuthContextValue | null>(null);
 
-// Deze provider komt straks om je hele app heen te staan
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(() => {
-    // tijdens server-side render bestaat window/localStorage niet
-    if (typeof window === 'undefined') return null;
-    return window.localStorage.getItem('authToken');
-  });
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  // Elke keer als token verandert: opslaan / verwijderen in localStorage
-  useEffect(() => {
-    if (token) {
-      localStorage.setItem('authToken', token);
-    } else {
-      localStorage.removeItem('authToken');
+  async function refreshUser() {
+    try {
+      const me = await getCurrentUser();
+      setUser(me);
+    } catch {
+      setUser(null);
     }
-  }, [token]);
+  }
 
-  const login = (newToken: string) => {
-    setToken(newToken);
-  };
+  async function logout() {
+    await logoutUser();
+    setUser(null);
+  }
 
-  const logout = () => {
-    setToken(null);
-  };
+  useEffect(() => {
+    let cancelled = false;
 
-  const value: AuthContextType = {
-    token,
-    isAuthenticated: !!token,
-    login,
-    logout,
-  };
+    (async () => {
+      try {
+        const u = await getCurrentUser();
+        if (!cancelled) setUser(u);
+      } catch {
+        if (!cancelled) setUser(null);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return <AuthContext.Provider value={{ user, loading, refreshUser, logout }}>{children}</AuthContext.Provider>;
 }
 
-// Handige hook zodat je overal in de app auth kunt gebruiken
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error('useAuth moet binnen AuthProvider gebruikt worden');
-  }
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
   return ctx;
 }
