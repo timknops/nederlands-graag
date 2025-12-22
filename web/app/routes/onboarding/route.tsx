@@ -1,103 +1,100 @@
 import { type ReactElement, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import type { OnboardingData } from '~/types/onboarding';
 
 import NativeLanguage from '~/routes/onboarding/steps/NativeLanguage';
 import InterfaceLanguage from '~/routes/onboarding/steps/InterfaceLanguage';
 import LanguageLevel from '~/routes/onboarding/steps/LanguageLevel';
-import Goals from '~/routes/onboarding/steps/Goals';
+import LearningGoals from '~/routes/onboarding/steps/LearningGoals';
 import TeacherPermission from '~/routes/onboarding/steps/TeacherPermission';
 import Summary from '~/routes/onboarding/steps/Summary';
 
-export default function OnboardingWizard() {
-  // Tracks which step the user currently is on
-  const [step, setStep] = useState(0); // useState lets a component remember a value
+import { onboardingApi } from '~/api/onboarding';
 
-  // Create one state object that contains all onboarding info
+export default function OnboardingWizard() {
+  const [step, setStep] = useState(0);
+
   const [formData, setFormData] = useState<OnboardingData>({
-    nativeLanguage: '',
-    interfaceLanguage: '',
-    level: '',
-    goals: [],
+    nativeLanguage: 'en',
+    interfaceLanguage: 'en',
+    languageLevel: 'A0',
+    learningGoals: [],
     teacherPermission: false,
   });
 
-  // Steps are stored in an array
   const steps: ReactElement[] = [
-    // Keys help React remember which component is which, without React gets confused
     <NativeLanguage key="step-1" data={formData} setData={setFormData} />,
     <InterfaceLanguage key="step-2" data={formData} setData={setFormData} />,
     <LanguageLevel key="step-3" data={formData} setData={setFormData} />,
-    <Goals key="step-4" data={formData} setData={setFormData} />,
+    <LearningGoals key="step-4" data={formData} setData={setFormData} />,
     <TeacherPermission key="step-5" data={formData} setData={setFormData} />,
     <Summary key="step-6" data={formData} />,
   ];
 
-  async function handleFinish() {
-    console.log('Onboarding completed with data:', formData);
+  const { mutate, isPending, isError, error, isSuccess } = useMutation({
+    mutationFn: () => onboardingApi.update(formData),
+  });
 
-    // Send the collected onboarding data to the backend
-    try {
-      const response = await fetch('http://localhost:8000/api/v1/users/onboarding', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          native_language: formData.nativeLanguage,
-          interface_language: formData.interfaceLanguage,
-          level: formData.level,
-          goals: formData.goals,
-          teacher_permission: formData.teacherPermission,
-        }),
-      });
-
-      const result = await response.json();
-      console.log('Onboarding saved:', result);
-    } catch (error) {
-      console.error('Error saving onboarding:', error);
-    }
-  }
+  const handleFinish = () => {
+    mutate(); // trigger the PATCH request -- Annoying Tim :)
+  };
 
   return (
-    <div className="max-w-xl mx-auto py-10">
-      {/* Step indicators at the top showing progress */}
-      <div className="steps mb-8">
-        <ul className="steps">
-          {/* Highlight each step dot current step is reached */}
-          <li className={`step ${step >= 0 ? 'step-primary' : ''}`}></li>
-          <li className={`step ${step >= 1 ? 'step-primary' : ''}`}></li>
-          <li className={`step ${step >= 2 ? 'step-primary' : ''}`}></li>
-          <li className={`step ${step >= 3 ? 'step-primary' : ''}`}></li>
-          <li className={`step ${step >= 4 ? 'step-primary' : ''}`}></li>
-          <li className={`step ${step >= 5 ? 'step-primary' : ''}`}></li>
-        </ul>
-      </div>
+    <div className="flex items-center justify-center min-h-screen bg-gray-50">
+      <div className="max-w-xl w-full px-4">
+        {/* Steps Indicator */}
+        <div className="steps mb-8 flex justify-center">
+          <ul className="steps">
+            {steps.map((_, index) => (
+              <li key={index} className={`step ${step >= index ? 'step-primary' : ''}`} />
+            ))}
+          </ul>
+        </div>
 
-      {/* Show the current step component */}
-      <div className="card bg-base-100 shadow-xl p-6">{steps[step]}</div>
+        {/* Card*/}
+        <div className="card bg-base-100 shadow-xl">
+          <div className="card-body">{steps[step]}</div>
+        </div>
 
-      {/* Navigation buttons to go forward/back between steps */}
-      <div className="flex justify-between mt-6">
-        {/* Show the Back button only if we're past the first step */}
-        {step > 0 && (
-          // Go to the next step
-          <button className="btn" onClick={() => setStep(step - 1)}>
-            Back
-          </button>
+        {/* Error Alert */}
+        {isError && (
+          <div className="mt-4 alert alert-error">
+            <span>{(error as Error)?.message || 'Failed to save onboarding.'}</span>
+          </div>
         )}
 
-        {/* If not on last step, show the "Next" button */}
-        {step < steps.length - 1 ? (
-          // Go to the next step
-          <button className="btn btn-primary" onClick={() => setStep(step + 1)}>
-            Next
-          </button>
-        ) : (
-          // Final button triggers the submit function
-          <button className="btn btn-success" onClick={handleFinish}>
-            Finish
-          </button>
+        {/* Success Message */}
+        {isSuccess && (
+          <div className="mt-4 alert alert-success">
+            <span>Onboarding saved successfully!</span>
+          </div>
         )}
+
+        {/* Navigation Buttons */}
+        <div className="flex justify-between mt-6">
+          {step > 0 && (
+            <button className="btn" onClick={() => setStep(step - 1)} disabled={isPending}>
+              Back
+            </button>
+          )}
+
+          {step < steps.length - 1 ? (
+            <button className="btn btn-primary" onClick={() => setStep(step + 1)} disabled={isPending}>
+              Next
+            </button>
+          ) : (
+            <button className="btn btn-success" onClick={handleFinish} disabled={isPending}>
+              {isPending ? (
+                <>
+                  <span className="loading loading-spinner loading-xs mr-2" />
+                  Saving…
+                </>
+              ) : (
+                'Finish'
+              )}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

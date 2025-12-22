@@ -2,12 +2,18 @@ from typing import List
 
 from ninja import Schema
 
+from .models import LanguageChoice, LanguageLevel
 
-# define what data my API expects
-# Django uses this to validate incoming JSON automatically.
+
 class OnboardingIn(Schema):
-    native_language: str
-    interface_language: str
-    level: str
-    goals: List[str]
+    native_language: LanguageChoice
+    interface_language: LanguageChoice
+    language_level: LanguageLevel
+    learning_goals: List[str]
     teacher_permission: bool
+
+
+class LearnerOut(Schema):
+    id: int
+    language_level: LanguageLevel
+    learning_goals: List[str]

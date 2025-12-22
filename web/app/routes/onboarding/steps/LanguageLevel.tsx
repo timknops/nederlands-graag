@@ -1,6 +1,6 @@
-import type { OnboardingData } from '~/types/onboarding';
+import type { LanguageLevelCode, OnboardingData } from '~/types/onboarding';
 
-type Props = {
+type LanguageLevelProps = {
   data: OnboardingData;
   setData: (data: OnboardingData) => void;
 };
@@ -15,10 +15,10 @@ const LEVELS = [
   { value: 'C2', label: 'Proficient (C2)' },
 ];
 
-export default function LanguageLevel({ data, setData }: Props) {
+export default function LanguageLevel({ data, setData }: LanguageLevelProps) {
   return (
-    <div>
-      <h2 className="text-2xl font-bold mb-4">What is your Dutch level?</h2>
+    <>
+      <h2 className="card-title text-2xl mb-4">What is your Dutch level?</h2>
 
       <div className="flex flex-col gap-3">
         {LEVELS.map(({ value, label }) => (
@@ -27,12 +27,12 @@ export default function LanguageLevel({ data, setData }: Props) {
             <input
               type="radio"
               className="radio checked:bg-primary"
-              checked={data.level === value}
-              onChange={() => setData({ ...data, level: value })}
+              checked={data.languageLevel === value}
+              onChange={() => setData({ ...data, languageLevel: value as LanguageLevelCode })}
             />
           </label>
         ))}
       </div>
-    </div>
+    </>
   );
 }

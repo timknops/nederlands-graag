@@ -111,7 +111,7 @@ class Command(BaseCommand):
 
         for _ in range(NUM_LEARNERS):
             learner = LearnerFactory()
-            PermissionFactory(learner=learner)  # create permissions
+            PermissionFactory(learner=learner)
             learners.append(learner)
 
         return learners

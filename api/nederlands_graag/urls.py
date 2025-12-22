@@ -25,7 +25,7 @@ from users.api import users_router
 api = NinjaAPI()
 
 api.add_router("curriculum", curriculum_router)
-api.add_router("users", users_router)  # User related endpoints
+api.add_router("users", users_router)
 
 
 urlpatterns = [
