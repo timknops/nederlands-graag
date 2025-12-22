@@ -17,10 +17,11 @@ export default function Summary({ data }: SummaryProps) {
           <strong>Interface Language:</strong> {data.interfaceLanguage || 'Not selected'}
         </li>
         <li>
-          <strong>Level:</strong> {data.languageLevel || 'Not selected'}
+          <strong>Dutch Language Level:</strong> {data.languageLevel || 'Not selected'}
         </li>
         <li>
-          <strong>Goals:</strong> {data.learningGoals.length > 0 ? data.learningGoals.join(', ') : 'No goals selected'}
+          <strong>Learning Goals:</strong>{' '}
+          {data.learningGoals.length > 0 ? data.learningGoals.join(', ') : 'No goals selected'}
         </li>
         <li>
           <strong>Teacher Feedback:</strong> {data.teacherPermission ? 'Allowed' : 'Not allowed'}

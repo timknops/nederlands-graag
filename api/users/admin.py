@@ -10,10 +10,15 @@ class UserAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
         "username",
         "email",
         "role",
+        "interface_language",
+        "native_language",
         "created_at",
         "updated_at",
     )
     list_filter = (
+        "role",
+        "interface_language",
+        "native_language",
         "last_login",
         "is_superuser",
         "is_staff",
