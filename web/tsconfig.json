@@ -1,6 +1,5 @@
 {
-  // Removed problematic include patterns referencing non-existent files
-  "include": ["app/**/*", ".server/**/*", ".client/**/*"],
+  "include": ["app/**/*"],
   "compilerOptions": {
     "lib": ["DOM", "DOM.Iterable", "ES2022"],
     "types": ["node", "vite/client", "vitest"],

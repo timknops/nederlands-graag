@@ -23,20 +23,19 @@ export function meta({ data }: Route.MetaArgs) {
   return [{ title }, { name: 'description', content: 'Overview of the exercises inside the selected lesson' }];
 }
 
-// --- Ultimate end view ---
 export default function LessonOverview() {
   const lesson = useLoaderData<typeof loader>();
 
   return (
-    <div>
+    <>
       <div className="mt-10 mr-auto ml-auto flex max-w-9/10 flex-col">
         <div className="flex flex-col p-2">
           <div>
-            <div className="Theme mb-2 text-3xl font-bold">{lesson.theme.title}</div>
-            <div className="Title text-2xl font-semibold">{lesson.title}</div>
+            <div className="mb-2 text-3xl font-bold">{lesson.theme.title}</div>
+            <div className="text-2xl font-semibold">{lesson.title}</div>
           </div>
           <div className="mt-4 flex min-h-100 flex-row">
-            <div className="Description mr-[min(3rem)] whitespace-pre-wrap">{lesson.description}</div>
+            <div className="mr-[min(3rem)] whitespace-pre-wrap">{lesson.description}</div>
             <img
               className="mb-auto ml-auto h-auto w-4/10"
               alt="the lesson"
@@ -51,6 +50,6 @@ export default function LessonOverview() {
           </Link>
         </div>
       </div>
-    </div>
+    </>
   );
 }

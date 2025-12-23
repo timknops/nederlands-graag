@@ -26,7 +26,6 @@ class ThemeWithLessonsOut(ThemeOut):
         return list(obj.lessons.all()[:LESSON_PREVIEW_LIMIT])
 
 
-# Suffixed with "Out" as these are to be sent to the client (outward)
 class ExerciseOut(ModelSchema):
     class Meta:
         model = Exercise

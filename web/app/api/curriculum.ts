@@ -35,6 +35,5 @@ export const curriculumApi = {
     return apiFetch<SearchResponse>(`/curriculum/lessons/search?${params.toString()}`);
   },
 
-  // Straightforward api fetch using the passed lessonId
   getLessonDetail: (lessonId: number) => apiFetch<LessonDetail>(`/curriculum/lessons/${lessonId}`),
 };
