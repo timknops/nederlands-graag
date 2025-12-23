@@ -5,20 +5,20 @@ export default function LessonCard({ lesson }: { lesson: Lesson }) {
   return (
     <Link
       to={`/curriculum/lessons/${lesson.id}`}
-      className="card bg-base-200 w-56 shrink-0 overflow-hidden relative transition-all duration-200 hover:-translate-y-1 hover:bg-base-300"
+      className="card bg-base-200 hover:bg-base-300 relative w-56 shrink-0 overflow-hidden transition-all duration-200 hover:-translate-y-1"
     >
       <figure className="relative overflow-hidden">
         <img
           src={`https://picsum.photos/seed/${lesson.id}/224/128`}
           alt=""
-          className={`w-full h-32 object-cover transition-all duration-300 ${lesson.completed ? 'brightness-30' : ''}`}
+          className={`h-32 w-full object-cover transition-all duration-300 ${lesson.completed ? 'brightness-30' : ''}`}
         />
-        {/* Centered checkmark overlay */}
+
         {lesson.completed && (
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className="w-12 h-12 rounded-full bg-base-100 backdrop-blur-sm flex items-center justify-center shadow-lg">
+            <div className="bg-base-100 flex h-12 w-12 items-center justify-center rounded-full shadow-lg backdrop-blur-sm">
               <svg
-                className="w-7 h-7 text-success"
+                className="text-success h-7 w-7"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -30,12 +30,12 @@ export default function LessonCard({ lesson }: { lesson: Lesson }) {
           </div>
         )}
       </figure>
-      <div className="h-2 w-full bg-base-300">
-        <div className="h-full bg-success" style={{ width: `${lesson.progress}%` }} />
+      <div className="bg-base-300 h-2 w-full">
+        <div className="bg-success h-full" style={{ width: `${lesson.progress}%` }} />
       </div>
       <div className="card-body p-4">
         <h3 className="card-title text-base">{lesson.title}</h3>
-        <p className="text-sm text-base-content/60 line-clamp-2">{lesson.description}</p>
+        <p className="text-base-content/60 line-clamp-2 text-sm">{lesson.description}</p>
         <div className="card-actions items-center pt-2">
           <span className="badge badge-outline badge-sm">{lesson.language_level}</span>
         </div>

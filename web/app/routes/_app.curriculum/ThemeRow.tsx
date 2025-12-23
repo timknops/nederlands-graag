@@ -44,8 +44,7 @@ export default function ThemeRow({ theme }: { theme: Theme }) {
 
   return (
     <section>
-      {/* px-12 = w-10 button + gap-2 to align with lessons */}
-      <div className="flex justify-between items-center px-12">
+      <div className="flex items-center justify-between px-12">
         <h2 className="text-xl font-semibold">{theme.title}</h2>
         {/* TODO: Fix wherever this goes */}
         {/* <Link to={`/curriculum/themes/${theme.id}`} className="link link-hover flex items-center gap-1 text-sm"> */}
@@ -64,11 +63,10 @@ export default function ThemeRow({ theme }: { theme: Theme }) {
       <div className="flex items-stretch gap-2">
         <ScrollButton direction="left" onClick={() => scroll('left')} visible={canScrollLeft} />
 
-        {/* Lessons container */}
         <div ref={containerRef} className="overflow-hidden">
           <div
             ref={trackRef}
-            className="flex gap-4 carousel-track pt-4"
+            className="carousel-track flex gap-4 pt-4"
             style={{ transform: `translateX(-${offset}px)` }}
           >
             {theme.lessons.map((lesson) => (

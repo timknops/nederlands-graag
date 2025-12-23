@@ -20,13 +20,13 @@ from debug_toolbar.toolbar import debug_toolbar_urls  # type: ignore
 from django.contrib import admin
 from django.urls import path
 from ninja import NinjaAPI
-from users.api import users_router
+from users.api import profile_router, users_router
 
 api = NinjaAPI()
 
 api.add_router("curriculum", curriculum_router)
 api.add_router("users", users_router)
-
+api.add_router("profile", profile_router)
 
 urlpatterns = [
     path("admin/", admin.site.urls),
