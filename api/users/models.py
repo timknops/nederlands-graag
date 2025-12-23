@@ -12,6 +12,12 @@ class LanguageLevel(models.TextChoices):
     C2 = "C2", "Proficient (C2)"
 
 
+class LanguageChoice(models.TextChoices):
+    EN = "en", "English"
+    NL = "nl", "Dutch"
+    UA = "ua", "Ukrainian"
+
+
 class User(AbstractUser):
     class UserRole(models.TextChoices):
         LEARNER = "learner", "Learner"
@@ -19,6 +25,12 @@ class User(AbstractUser):
 
     role = models.CharField(
         max_length=10, choices=UserRole.choices, default=UserRole.LEARNER
+    )
+    interface_language = models.CharField(
+        max_length=5, choices=LanguageChoice.choices, default=LanguageChoice.EN
+    )
+    native_language = models.CharField(
+        max_length=5, choices=LanguageChoice.choices, default=LanguageChoice.EN
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -32,6 +44,7 @@ class Learner(models.Model):
     language_level = models.CharField(
         max_length=10, choices=LanguageLevel.choices, default=LanguageLevel.A0
     )
+    level = models.FloatField(default=0.0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

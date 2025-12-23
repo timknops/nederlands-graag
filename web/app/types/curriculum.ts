@@ -45,3 +45,22 @@ export interface LessonDetail extends Lesson {
   theme: ThemeSummary;
   exercises: Exercise[];
 }
+
+export interface LessonSearchResult {
+  id: number;
+  title: string;
+  description: string;
+  language_level: LanguageLevel;
+  progress: number;
+  completed: boolean;
+  theme: {
+    id: number;
+    title: string;
+    description: string;
+  };
+}
+
+export interface SearchResponse {
+  items: LessonSearchResult[];
+  count: number;
+}

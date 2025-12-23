@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List, Optional, TypeVar
 
 from django.db import models
 from django.db.models import (
@@ -12,9 +12,8 @@ from django.db.models import (
 from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
 from ninja import Router
-from ninja.errors import HttpError
 from ninja.pagination import paginate
-from users.models import Learner
+from users.models import LanguageLevel, Learner
 
 from .models import (
     Exercise,
@@ -25,7 +24,6 @@ from .models import (
     ThemeProgress,
 )
 from .schemas import (
-    LESSON_PREVIEW_LIMIT,
     LessonDetailOut,
     LessonOut,
     LessonSearchOut,
@@ -36,15 +34,28 @@ from .schemas import (
 
 curriculum_router = Router(tags=["curriculum"])
 
+# Needed for type inference in filter_by_language_level and
+# exclude_completed_lessons
+_LessonQS = TypeVar("_LessonQS", bound=QuerySet[Lesson])
+
+
+def filter_by_language_level(
+    qs: _LessonQS, language_level: LanguageLevel
+) -> _LessonQS:
+    return qs.filter(language_level=language_level)
+
+
+def exclude_completed_lessons(qs: _LessonQS, learner: Learner) -> _LessonQS:
+    completed_lesson_ids = LessonProgress.objects.filter(
+        learner=learner, completed=True
+    ).values_list("lesson_id", flat=True)
+    return qs.exclude(pk__in=completed_lesson_ids)
+
 
 @curriculum_router.get(
     "",
     response=List[ThemeWithLessonsOut],
     summary="Get curriculum overview",
-    description=(
-        "Get an overview of the curriculum with a preview "
-        f"({LESSON_PREVIEW_LIMIT} lessons per theme) of each theme"
-    ),
 )
 @paginate()
 def get_curriculum(request: HttpRequest) -> List[ThemeWithLessonsOut]:
@@ -62,25 +73,18 @@ def get_curriculum(request: HttpRequest) -> List[ThemeWithLessonsOut]:
 @paginate()
 def get_curriculum_with_progress(
     request: HttpRequest,
-    language_level: Optional[str] = None,
+    language_level: Optional[LanguageLevel] = None,
     hide_completed: bool = False,
 ) -> List[ThemeWithProgressOut]:
     # TODO: Should come from auth
     learner = Learner.objects.first()
 
-    # Build the lessons queryset with filters
     lessons_qs = Lesson.objects.filter(is_published=True)
-
     if language_level:
-        lessons_qs = lessons_qs.filter(language_level=language_level)
-
+        lessons_qs = filter_by_language_level(lessons_qs, language_level)
     if hide_completed:
-        completed_lesson_ids = LessonProgress.objects.filter(
-            learner=learner, completed=True
-        ).values_list("lesson_id", flat=True)
-        lessons_qs = lessons_qs.exclude(pk__in=completed_lesson_ids)
+        lessons_qs = exclude_completed_lessons(lessons_qs, learner)
 
-    # Add progress prefetch and sorting
     lessons_qs = (
         lessons_qs.prefetch_related(
             Prefetch(
@@ -190,21 +194,28 @@ def get_lesson_detail(request: HttpRequest, lesson_id: int) -> Lesson:
 def search_lessons(
     request: HttpRequest,
     q: str,
-    language_level: Optional[str] = None,
+    language_level: Optional[LanguageLevel] = None,
     hide_completed: bool = False,
 ) -> List[LessonSearchOut]:
     # TODO: Should come from auth
     learner = Learner.objects.first()
 
     q = q.strip()
-    if not q:
-        raise HttpError(422, "Search query cannot be empty")
 
     lessons = (
         Lesson.objects.filter(is_published=True)
         .filter(
             models.Q(title__icontains=q) | models.Q(description__icontains=q)
         )
+        .annotate(
+            relevance=Case(
+                When(title__icontains=q, then=Value(2)),
+                When(description__icontains=q, then=Value(1)),
+                default=Value(0),
+                output_field=IntegerField(),
+            )
+        )
+        .order_by("-relevance", "title")
         .select_related("theme")
         .prefetch_related(
             Prefetch(
@@ -215,13 +226,9 @@ def search_lessons(
         )
     )
 
-    if hide_completed:
-        completed_lesson_ids = LessonProgress.objects.filter(
-            learner=learner, completed=True
-        ).values_list("lesson_id", flat=True)
-        lessons = lessons.exclude(pk__in=completed_lesson_ids)
-
     if language_level:
-        lessons = lessons.filter(language_level=language_level)
+        lessons = filter_by_language_level(lessons, language_level)
+    if hide_completed:
+        lessons = exclude_completed_lessons(lessons, learner)
 
     return list(lessons)

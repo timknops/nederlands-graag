@@ -45,18 +45,18 @@ function ExerciseCard({ exercise }: { exercise: LessonDetail['exercises'][number
   const { id, title, exercise_type, progress } = exercise;
 
   return (
-    <div className="flex flex-col mb-4 rounded-xl overflow-hidden" key={id}>
-      <div className="bg-gray-200 pr-5 pl-5 pt-2 pb-2 flex items-center">
+    <div className="mb-4 flex flex-col overflow-hidden rounded-xl" key={id}>
+      <div className="flex items-center bg-gray-200 pt-2 pr-5 pb-2 pl-5">
         <div>
           <h1 className="text-2xl font-bold">{title}</h1>
           <p className="text-sm">{EXERCISE_TYPE_LABELS[exercise_type]}</p>
         </div>
         {/* TODO: Turn this into a <Link> */}
-        <div className="ml-auto p-2 bg-gray-300 rounded-xl">{progress > 0 ? 'Continue' : 'Start'}</div>
+        <div className="ml-auto rounded-xl bg-gray-300 p-2">{progress > 0 ? 'Continue' : 'Start'}</div>
       </div>
       <div className="bg-gray-300">
         <div
-          className="bg-green-500 h-1.5"
+          className="h-1.5 bg-green-500"
           style={{
             width: progress <= 0 ? 0 : `${progress}%`,
           }}
@@ -73,16 +73,16 @@ export default function LessonOverview() {
   return (
     <div>
       <TitleBar lessonTitle={data.title} />
-      <div className="flex flex-col max-w-9/10 ml-auto mr-auto mt-10">
+      <div className="mt-10 mr-auto ml-auto flex max-w-9/10 flex-col">
         <div className="flex flex-col p-2">
           <div>
             <div className="Theme mb-2 text-3xl font-bold">{data.theme.title}</div>
             <div className="Title text-2xl font-semibold">{data.title}</div>
           </div>
-          <div className="flex flex-row min-h-100 mt-4">
+          <div className="mt-4 flex min-h-100 flex-row">
             <div className="Description mr-[min(3rem)] whitespace-pre-wrap">{data.description}</div>
             <img
-              className="max-w-100 h-auto mb-auto max-h-150 ml-auto"
+              className="mb-auto ml-auto h-auto max-h-150 max-w-100"
               alt="the lesson"
               src="https://static.vecteezy.com/system/resources/thumbnails/007/343/251/small/school-building-in-flat-style-modern-school-college-building-illustration-vector.jpg"
             />
