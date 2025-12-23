@@ -1,90 +1,167 @@
-from __future__ import annotations
+from typing import Any, Dict
 
-from typing import Any
+from django.test import RequestFactory, TestCase
+from ninja.errors import HttpError
 
-from django.contrib.auth import get_user_model
-from rest_framework import status
-from rest_framework.test import APITestCase
-
-User = get_user_model()
+from .api import get_profile, update_profile
+from .models import Learner, User
+from .schemas import UserProfileIn
 
 
-class AuthTests(APITestCase):  # type: ignore[misc]
-    """
-    Unit tests voor registreren en inloggen.
-    """
-
+class ProfileApiTests(TestCase):
     def setUp(self) -> None:
-        self.register_url: str = "/api/v1/auth/registration/"
-        self.login_url: str = "/api/v1/auth/login/"
-        self.logout_url: str = "/api/v1/auth/logout/"
+        self.factory: RequestFactory = RequestFactory()
 
-    # ---------- REGISTREREN ----------
-
-    def test_user_can_register_with_valid_data(self) -> None:
-        payload: dict[str, Any] = {
-            "username": "ryan",
-            "email": "ryan@example.com",
-            "password1": "SterkWachtwoord123!",
-            "password2": "SterkWachtwoord123!",
-        }
-
-        response = self.client.post(self.register_url, payload, format="json")
-
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(User.objects.count(), 1)
-        user = User.objects.first()
-        assert user is not None
-        self.assertEqual(user.email, "ryan@example.com")
-
-    def test_register_fails_when_passwords_do_not_match(self) -> None:
-        payload: dict[str, Any] = {
-            "username": "ryan",
-            "email": "ryan2@example.com",
-            "password1": "SterkWachtwoord123!",
-            "password2": "AnderWachtwoord456!",
-        }
-
-        response = self.client.post(self.register_url, payload, format="json")
-
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("non_field_errors", response.data)
-
-    # ---------- INLOGGEN ----------
-
-    def _create_test_user(
-        self,
-        email: str = "ryan@example.com",
-        password: str = "SterkWachtwoord123!",
-    ) -> Any:
-        """Helper: maakt een user aan voor inlogtests (DRY)."""
-        return User.objects.create_user(
-            username="ryan",
-            email=email,
-            password=password,
+        # Arrange (shared test data)
+        self.user: User = User.objects.create_user(
+            username="john_doe",
+            password="password123",
+            first_name="John",
+            last_name="Doe",
+            email="john@example.com",
+            interface_language="en",
+            native_language="nl",
+        )
+        self.learner: Learner = Learner.objects.create(
+            user=self.user,
+            language_level="A1",
         )
 
-    def test_user_can_login_with_correct_credentials(self) -> None:
-        password = "SterkWachtwoord123!"
-        user = self._create_test_user(password=password)
-        payload: dict[str, str] = {
-            "email": user.email,
-            "password": password,
+    # GET /{user_id}
+
+    def test_get_profile_returns_expected_user_profile(self) -> None:
+        # Happy path: bestaand user_id geeft correcte UserProfileSchema terug.
+        # Arrange
+        request = self.factory.get(f"/profile/{self.user.id}")
+
+        # Act
+        result = get_profile(request, self.user.id)
+
+        # Assert
+        self.assertEqual(result.id, self.user.id)
+        self.assertEqual(result.username, "john_doe")
+        self.assertEqual(result.first_name, "John")
+        self.assertEqual(result.last_name, "Doe")
+        self.assertEqual(result.email, "john@example.com")
+        self.assertEqual(result.role, self.user.role)
+        self.assertEqual(result.language_level, "A1")
+        self.assertEqual(result.interface_language, "en")
+        self.assertEqual(result.native_language, "nl")
+        self.assertEqual(result.lesson_progress, [])
+
+    def test_get_profile_raises_404_when_learner_not_found(self) -> None:
+        # Error path: geen Learner gekoppeld aan user_id → 404.
+        # Arrange
+        request = self.factory.get("/profile/9999")
+        missing_user_id: int = 9999
+
+        # Act + Assert
+        with self.assertRaises(HttpError) as ctx:
+            get_profile(request, missing_user_id)
+
+        self.assertEqual(ctx.exception.status_code, 404)
+        self.assertIn(
+            f"Learner for user {missing_user_id} not found",
+            str(ctx.exception),
+        )
+
+    # PUT /{user_id}
+    def _valid_update_payload(self, **overrides: Any) -> UserProfileIn:
+        # Helper voor een geldig update-payload; houdt tests DRY en leesbaar.
+        data: Dict[str, Any] = {
+            "username": "new_username",
+            "email": "new@example.com",
+            "first_name": "Johnny",
+            "last_name": "Doe",
+            "native_language": "en",
+            "language_level": "B1",
         }
+        data.update(overrides)
+        return UserProfileIn(**data)
 
-        response = self.client.post(self.login_url, payload, format="json")
+    def test_update_profile_raises_404_when_learner_not_found(self) -> None:
+        # Error path: user zonder bijbehorende Learner → 404.
+        # Arrange
+        other_user: User = User.objects.create_user(
+            username="no_learner",
+            password="password123",
+            first_name="No",
+            last_name="Learner",
+            email="no_learner@example.com",
+        )
+        request = self.factory.put(f"/profile/{other_user.id}")
+        payload: UserProfileIn = self._valid_update_payload()
 
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn("key", response.data)
+        # Act + Assert
+        with self.assertRaises(HttpError) as ctx:
+            update_profile(request, other_user.id, payload)
 
-    def test_user_cannot_login_with_wrong_password(self) -> None:
-        self._create_test_user()
-        payload: dict[str, str] = {
-            "email": "ryan@example.com",
-            "password": "VerkeerdWachtwoord!",
-        }
+        self.assertEqual(ctx.exception.status_code, 404)
+        self.assertIn(
+            f"Learner for user {other_user.id} not found",
+            str(ctx.exception),
+        )
 
-        response = self.client.post(self.login_url, payload, format="json")
+    def test_update_profile_raises_422_when_username_starts_with_digit(
+        self,
+    ) -> None:
+        # Invalid username: start met cijfer → 422.
+        # Arrange
+        request = self.factory.put(f"/profile/{self.user.id}")
+        payload: UserProfileIn = self._valid_update_payload(
+            username="1invalid"
+        )
 
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertNotIn("key", response.data)
+        # Act + Assert
+        with self.assertRaises(HttpError) as ctx:
+            update_profile(request, self.user.id, payload)
+
+        self.assertEqual(ctx.exception.status_code, 422)
+        self.assertIn("Username must start with a letter", str(ctx.exception))
+
+    def test_update_profile_raises_422_when_username_contains_invalid_chars(
+        self,
+    ) -> None:
+        # Invalid username: ongeldig karakter (bv '-') → 422.
+        # Arrange
+        request = self.factory.put(f"/profile/{self.user.id}")
+        payload: UserProfileIn = self._valid_update_payload(
+            username="invalid-name"
+        )
+
+        # Act + Assert
+        with self.assertRaises(HttpError) as ctx:
+            update_profile(request, self.user.id, payload)
+
+        self.assertEqual(ctx.exception.status_code, 422)
+        self.assertIn("Username must start with a letter", str(ctx.exception))
+
+    def test_update_profile_raises_422_when_first_name_contains_digits(
+        self,
+    ) -> None:
+        # Invalid first_name: bevat cijfer → 422.
+        # Arrange
+        request = self.factory.put(f"/profile/{self.user.id}")
+        payload: UserProfileIn = self._valid_update_payload(first_name="John1")
+
+        # Act + Assert
+        with self.assertRaises(HttpError) as ctx:
+            update_profile(request, self.user.id, payload)
+
+        self.assertEqual(ctx.exception.status_code, 422)
+        self.assertIn("First name cannot contain numbers.", str(ctx.exception))
+
+    def test_update_profile_raises_422_when_last_name_contains_digits(
+        self,
+    ) -> None:
+        # Invalid last_name: bevat cijfer → 422.
+        # Arrange
+        request = self.factory.put(f"/profile/{self.user.id}")
+        payload: UserProfileIn = self._valid_update_payload(last_name="Doe2")
+
+        # Act + Assert
+        with self.assertRaises(HttpError) as ctx:
+            update_profile(request, self.user.id, payload)
+
+        self.assertEqual(ctx.exception.status_code, 422)
+        self.assertIn("Last name cannot contain numbers.", str(ctx.exception))
