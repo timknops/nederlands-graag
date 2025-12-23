@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Learner, User
+from .models import Learner, Permission, User
 
 
 @admin.register(User)
@@ -32,8 +32,19 @@ class LearnerAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
         "id",
         "user",
         "language_level",
+        "learning_goals",
         "created_at",
         "updated_at",
     )
     list_filter = ("user", "created_at", "updated_at")
     date_hierarchy = "created_at"
+
+
+@admin.register(Permission)
+class PermissionAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+    list_display = (
+        "id",
+        "learner",
+        "permission_granted",
+    )
+    list_filter = ("permission_granted",)
