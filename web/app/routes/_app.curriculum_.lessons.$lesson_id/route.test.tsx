@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
+import '@testing-library/jest-dom/vitest';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import LessonOverview, { loader } from './route';
 import type { LessonDetail } from '~/types/curriculum';
@@ -64,9 +65,10 @@ describe('LessonOverview', () => {
 
     render(<RouterProvider router={router} />);
 
-    expect(await screen.findByText(/Lesson "In de klas"/i)).toBeInTheDocument();
-    expect(screen.getByText(/School/)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Asking Questions' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Listening Practice' })).toBeInTheDocument();
+    expect(await screen.findByText(mockLesson.theme.title)).toBeInTheDocument();
+    expect(await screen.findByText(mockLesson.title)).toBeInTheDocument();
+    expect(await screen.findByText(mockLesson.description)).toBeInTheDocument();
+
+    cleanup();
   });
 });
