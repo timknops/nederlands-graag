@@ -6,7 +6,7 @@ type Props = {
 
 export default function Summary({ data }: Props) {
   return (
-    <div>
+    <>
       <h2 className="text-2xl font-bold mb-4">Review your choices</h2>
 
       <ul className="list-disc ml-6 space-y-2">
@@ -27,7 +27,7 @@ export default function Summary({ data }: Props) {
         </li>
       </ul>
 
-      <p className="mt-6 text-gray-500">Click “Finish” to save your onboarding preferences.</p>
-    </div>
+      <p className="mt-6 text-base-content/50">Click “Finish” to save your onboarding preferences.</p>
+    </>
   );
 }

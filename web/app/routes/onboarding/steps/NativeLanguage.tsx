@@ -8,7 +8,7 @@ type Props = {
 // Props is the information you give to a component.
 export default function NativeLanguage({ data, setData }: Props) {
   return (
-    <div>
+    <>
       <h2 className="text-2xl font-bold mb-4">What is your native language?</h2>
 
       <select
@@ -21,6 +21,6 @@ export default function NativeLanguage({ data, setData }: Props) {
         <option value="nl">Dutch</option>
         <option value="ua">Ukrainian</option>
       </select>
-    </div>
+    </>
   );
 }

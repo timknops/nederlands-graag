@@ -7,7 +7,7 @@ type Props = {
 
 export default function InterfaceLanguage({ data, setData }: Props) {
   return (
-    <div>
+    <>
       <h2 className="text-2xl font-bold mb-4">Choose your interface language</h2>
 
       <select
@@ -20,6 +20,6 @@ export default function InterfaceLanguage({ data, setData }: Props) {
         <option value="nl">Dutch</option>
         <option value="ua">Ukrainian</option>
       </select>
-    </div>
+    </>
   );
 }

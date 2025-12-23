@@ -17,7 +17,7 @@ const LEVELS = [
 
 export default function LanguageLevel({ data, setData }: Props) {
   return (
-    <div>
+    <>
       <h2 className="text-2xl font-bold mb-4">What is your Dutch level?</h2>
 
       <div className="flex flex-col gap-3">
@@ -33,6 +33,6 @@ export default function LanguageLevel({ data, setData }: Props) {
           </label>
         ))}
       </div>
-    </div>
+    </>
   );
 }
