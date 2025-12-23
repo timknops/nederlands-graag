@@ -1,4 +1,3 @@
-# api/users/api.py
 from typing import List
 
 from curriculum.models import LessonProgress
@@ -16,9 +15,16 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from ninja import Router, Schema
 from ninja.errors import HttpError
 
-from .models import Learner, User
-from .schemas import LessonProgressOut, UserProfileIn, UserProfileOut
+from .models import Learner, Permission, User
+from .schemas import (
+    LearnerOut,
+    LessonProgressOut,
+    OnboardingIn,
+    UserProfileIn,
+    UserProfileOut,
+)
 
+users_router = Router(tags=["users"])
 auth_router = Router(tags=["auth"])
 profile_router = Router(tags=["profile"])
 
@@ -38,6 +44,22 @@ def _get_learner_with_progress(user_id: int) -> Learner:
         )
     except Learner.DoesNotExist:
         raise HttpError(404, f"Learner for user {user_id} not found")
+
+
+def _get_learner_for_onboarding() -> Learner:
+    try:
+        user = User.objects.select_related("learner").get(username="user2")
+        return user.learner
+    except User.DoesNotExist:
+        raise HttpError(404, "User not found")
+
+
+def _to_learner_out(learner: Learner) -> LearnerOut:
+    return LearnerOut(
+        id=learner.id,
+        language_level=learner.language_level,
+        learning_goals=learner.learning_goals,
+    )
 
 
 def _to_profile_schema(learner: Learner) -> UserProfileOut:
@@ -97,6 +119,35 @@ def update_profile(
         learner.save()
 
     return _to_profile_schema(learner)
+
+
+@users_router.patch("/onboarding")
+def onboarding(
+    request: HttpRequest,
+    data: OnboardingIn,
+) -> LearnerOut:
+    # TODO: replace with request.user once auth is added
+    learner = _get_learner_for_onboarding()
+    user = learner.user
+
+    with transaction.atomic():
+        # Update user fields
+        user.native_language = data.native_language
+        user.interface_language = data.interface_language
+        user.save()
+
+        # Update learner fields
+        learner.language_level = data.language_level
+        learner.learning_goals = data.learning_goals
+        learner.save()
+
+        # Update or create permission
+        Permission.objects.update_or_create(
+            learner=learner,
+            defaults={"permission_granted": data.teacher_permission},
+        )
+
+    return _to_learner_out(learner)
 
 
 class LoginIn(Schema):
