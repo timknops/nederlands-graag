@@ -42,10 +42,9 @@ repos:
           - django-cors-headers
           - django-extensions
           - django-ninja
-          - djangorestframework
           - django-stubs[compatible]
           - django-allauth
-          - dj-rest-auth
+
 
   # Could migrate to husky later
   - repo: local

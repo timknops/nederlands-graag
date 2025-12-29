@@ -8,7 +8,7 @@ type NativeLanguageProps = {
 export default function NativeLanguage({ data, setData }: NativeLanguageProps) {
   return (
     <>
-      <h2 className="card-title text-2xl mb-4">What is your native language?</h2>
+      <h2 className="card-title mb-4 text-2xl">What is your native language?</h2>
 
       <select
         className="select select-bordered w-full"

@@ -30,7 +30,6 @@ class ProfileApiTests(TestCase):
     # GET /{user_id}
 
     def test_get_profile_returns_expected_user_profile(self) -> None:
-        # Happy path: bestaand user_id geeft correcte UserProfileSchema terug.
         # Arrange
         request = self.factory.get(f"/profile/{self.user.id}")
 
@@ -50,7 +49,6 @@ class ProfileApiTests(TestCase):
         self.assertEqual(result.lesson_progress, [])
 
     def test_get_profile_raises_404_when_learner_not_found(self) -> None:
-        # Error path: geen Learner gekoppeld aan user_id → 404.
         # Arrange
         request = self.factory.get("/profile/9999")
         missing_user_id: int = 9999
@@ -67,7 +65,6 @@ class ProfileApiTests(TestCase):
 
     # PUT /{user_id}
     def _valid_update_payload(self, **overrides: Any) -> UserProfileIn:
-        # Helper voor een geldig update-payload; houdt tests DRY en leesbaar.
         data: Dict[str, Any] = {
             "username": "new_username",
             "email": "new@example.com",

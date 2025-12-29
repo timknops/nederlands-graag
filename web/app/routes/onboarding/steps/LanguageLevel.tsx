@@ -18,7 +18,7 @@ const LEVELS = [
 export default function LanguageLevel({ data, setData }: LanguageLevelProps) {
   return (
     <>
-      <h2 className="card-title text-2xl mb-4">What is your Dutch level?</h2>
+      <h2 className="card-title mb-4 text-2xl">What is your Dutch level?</h2>
 
       <div className="flex flex-col gap-3">
         {LEVELS.map(({ value, label }) => (

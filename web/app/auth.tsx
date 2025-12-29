@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { getCurrentUser, logoutUser } from './lib/api';
+import { getCurrentUser, logoutUser } from './api/user';
 
 type User = { username: string; email?: string };
 

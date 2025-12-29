@@ -24,7 +24,7 @@ export default function LearningGoals({ data, setData }: LearningGoalsProps) {
 
   return (
     <>
-      <h2 className="card-title text-2xl mb-4">What are your learning goals?</h2>
+      <h2 className="card-title mb-4 text-2xl">What are your learning goals?</h2>
 
       <div className="flex flex-col gap-3">
         {goalOptions.map((goal) => (
