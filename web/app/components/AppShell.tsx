@@ -118,31 +118,31 @@ export default function AppShell() {
             </svg>
           </label>
           <div className="px-4 text-lg font-semibold">{pageTitle}</div>
+
+          <div className="ml-auto flex items-center gap-3">
+            {isLoading ? (
+              <span className="loading loading-spinner loading-sm"></span>
+            ) : me ? (
+              <div className="dropdown dropdown-end">
+                <button className="btn btn-ghost btn-sm">
+                  <span className="font-medium"> Logged in as: {me.username}</span>
+                </button>
+
+                <ul className="menu dropdown-content bg-base-100 rounded-box mt-2 w-52 p-2 shadow">
+                  <li>
+                    <button onClick={() => navigate('/profile')}>Go to profile</button>
+                  </li>
+                  <li>
+                    <button onClick={handleLogout} disabled={logoutMutation.isPending}>
+                      {logoutMutation.isPending && <span className="loading loading-spinner loading-xs"></span>}
+                      Logout
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            ) : null}
+          </div>
         </nav>
-
-        <div className="ml-auto flex items-center gap-3">
-          {isLoading ? (
-            <span className="loading loading-spinner loading-sm"></span>
-          ) : me ? (
-            <div className="dropdown dropdown-end">
-              <button className="btn btn-ghost btn-sm">
-                <span className="font-medium"> Logged in as: {me.username}</span>
-              </button>
-
-              <ul className="menu dropdown-content bg-base-100 rounded-box mt-2 w-52 p-2 shadow">
-                <li>
-                  <button onClick={() => navigate('/profile')}>Go to profile</button>
-                </li>
-                <li>
-                  <button onClick={handleLogout} disabled={logoutMutation.isPending}>
-                    {logoutMutation.isPending && <span className="loading loading-spinner loading-xs"></span>}
-                    Logout
-                  </button>
-                </li>
-              </ul>
-            </div>
-          ) : null}
-        </div>
 
         <main className="p-4">
           <Outlet />
