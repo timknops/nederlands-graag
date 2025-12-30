@@ -13,7 +13,8 @@ export async function loader({ params }: LessonLoaderArgs) {
   const lessonId = Number(params.lesson_id);
 
   if (!Number.isInteger(lessonId) || lessonId <= 0) {
-    throw new Response('Invalid lesson id', { status: 400 });
+    // Sends the user to built in ErrorBoundary, must be changed globaly if styling must be changed
+    throw new Response('Invalid lesson ID', { status: 400 });
   }
 
   return lessonId;
