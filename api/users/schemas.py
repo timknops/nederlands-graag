@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import List, Optional
 
 from ninja import Field, Schema
-from pydantic import EmailStr, field_validator
+from pydantic import EmailStr, SecretStr, field_validator
 
 from .models import LanguageChoice, LanguageLevel
 
@@ -67,3 +67,27 @@ class LearnerOut(Schema):
     id: int
     language_level: LanguageLevel
     learning_goals: List[str]
+
+
+class LoginIn(Schema):
+    username: str
+    password: SecretStr
+
+
+class SignupIn(Schema):
+    username: str
+    email: EmailStr
+    password1: SecretStr
+    password2: SecretStr
+
+
+class SignupOut(Schema):
+    id: int
+    detail: str
+    username: str | None = None
+
+
+class UserOut(Schema):
+    id: int
+    username: str
+    email: EmailStr

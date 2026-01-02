@@ -7,9 +7,9 @@ type SummaryProps = {
 export default function Summary({ data }: SummaryProps) {
   return (
     <>
-      <h2 className="card-title text-2xl mb-4">Review your choices</h2>
+      <h2 className="card-title mb-4 text-2xl">Review your choices</h2>
 
-      <ul className="list-disc ml-6 space-y-2">
+      <ul className="ml-6 list-disc space-y-2">
         <li>
           <strong>Native Language:</strong> {data.nativeLanguage || 'Not selected'}
         </li>
@@ -28,7 +28,7 @@ export default function Summary({ data }: SummaryProps) {
         </li>
       </ul>
 
-      <p className="mt-6 text-base-content/50">Click “Finish” to save your onboarding preferences.</p>
+      <p className="text-base-content/50 mt-6">Click “Finish” to save your onboarding preferences.</p>
     </>
   );
 }

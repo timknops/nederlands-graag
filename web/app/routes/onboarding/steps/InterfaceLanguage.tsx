@@ -8,7 +8,7 @@ type InterfaceLanguageProps = {
 export default function InterfaceLanguage({ data, setData }: InterfaceLanguageProps) {
   return (
     <>
-      <h2 className="card-title text-2xl mb-4">Choose your interface language</h2>
+      <h2 className="card-title mb-4 text-2xl">Choose your interface language</h2>
 
       <select
         className="select select-bordered w-full"

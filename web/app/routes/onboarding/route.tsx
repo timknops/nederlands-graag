@@ -40,8 +40,8 @@ export default function OnboardingWizard() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-50">
-      <div className="max-w-xl w-full px-4">
+    <div className="flex min-h-screen items-center justify-center bg-gray-50">
+      <div className="w-full max-w-xl px-4">
         {/* Steps Indicator */}
         <div className="steps mb-8 flex justify-center">
           <ul className="steps">
@@ -58,20 +58,20 @@ export default function OnboardingWizard() {
 
         {/* Error Alert */}
         {isError && (
-          <div className="mt-4 alert alert-error">
+          <div className="alert alert-error mt-4">
             <span>{(error as Error)?.message || 'Failed to save onboarding.'}</span>
           </div>
         )}
 
         {/* Success Message */}
         {isSuccess && (
-          <div className="mt-4 alert alert-success">
+          <div className="alert alert-success mt-4">
             <span>Onboarding saved successfully!</span>
           </div>
         )}
 
         {/* Navigation Buttons */}
-        <div className="flex justify-between mt-6">
+        <div className="mt-6 flex justify-between">
           {step > 0 && (
             <button className="btn" onClick={() => setStep(step - 1)} disabled={isPending}>
               Back

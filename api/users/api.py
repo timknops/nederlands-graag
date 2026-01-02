@@ -1,9 +1,17 @@
 from typing import List
 
 from curriculum.models import LessonProgress
-from django.db import transaction
+from django.conf import settings
+from django.contrib.auth import authenticate
+from django.contrib.auth import login as auth_login
+from django.contrib.auth import logout as auth_logout
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.db.models import Prefetch
-from django.http import HttpRequest
+from django.http import HttpRequest, JsonResponse
+from django.middleware.csrf import get_token
+from django.views.decorators.csrf import ensure_csrf_cookie
 from ninja import Router
 from ninja.errors import HttpError
 
@@ -11,12 +19,16 @@ from .models import Learner, Permission, User
 from .schemas import (
     LearnerOut,
     LessonProgressOut,
+    LoginIn,
     OnboardingIn,
+    SignupIn,
+    UserOut,
     UserProfileIn,
     UserProfileOut,
 )
 
 users_router = Router(tags=["users"])
+auth_router = Router(tags=["auth"])
 profile_router = Router(tags=["profile"])
 
 
@@ -139,3 +151,79 @@ def onboarding(
         )
 
     return _to_learner_out(learner)
+
+
+@auth_router.get("/csrf", auth=None)
+@ensure_csrf_cookie
+def csrf(request: HttpRequest) -> JsonResponse:
+    # Returns a CSRF token so the frontend can include it in requests.
+    return JsonResponse({"csrfToken": get_token(request)})
+
+
+@auth_router.post(
+    "/login",
+    auth=None,
+)
+def login_user(
+    request: HttpRequest, data: LoginIn
+) -> tuple[int, dict[str, str]]:
+
+    user = authenticate(
+        request,
+        username=data.username,
+        password=data.password.get_secret_value(),
+    )
+    if user is None:
+        raise HttpError(401, "Invalid credentials")
+    auth_login(request, user)
+    return 200, {"detail": "ok"}
+
+
+@auth_router.post("/logout")
+def logout_user(request: HttpRequest) -> dict[str, str]:
+    auth_logout(request)
+    return {"detail": "ok"}
+
+
+@auth_router.get("/me", response=UserOut)
+def me(request: HttpRequest) -> UserOut:
+    if not request.user.is_authenticated:
+        raise HttpError(401, "Not authenticated")
+
+    # admins/staff cannot use the learner app
+    elif request.user.is_staff or request.user.is_superuser:
+        raise HttpError(403, "Admins cannot use the learner app.")
+    email = getattr(request.user, "email", "")
+    return UserOut(
+        id=request.user.id,
+        username=request.user.get_username(),
+        email=str(email),
+    )
+
+
+@auth_router.post("/signup", auth=None)
+def signup_user(request: HttpRequest, payload: SignupIn) -> dict[str, object]:
+    pw1 = payload.password1.get_secret_value()
+    pw2 = payload.password2.get_secret_value()
+
+    if pw1 != pw2:
+        raise HttpError(400, "Passwords do not match.")
+
+    try:
+        validate_password(pw1)
+    except ValidationError as e:
+        raise HttpError(400, ", ".join(e.messages))
+    try:
+        user = User.objects.create_user(
+            username=payload.username,
+            email=str(payload.email),
+            password=pw1,
+        )
+    except IntegrityError:
+        raise HttpError(
+            400,
+            "Username already exists (or email must be unique).",
+        )
+
+    auth_login(request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
+    return {"detail": "ok", "username": user.get_username()}
