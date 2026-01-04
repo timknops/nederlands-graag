@@ -81,7 +81,7 @@ export default function LoginPage() {
         </form>
 
         <div className="mt-4 text-center text-xs">
-          <a className="btn inline-flex items-center gap-2 border-[#e5e5e5] bg-white text-black" href={googleLoginUrl}>
+          <a className="btn google" href={googleLoginUrl}>
             <svg
               aria-label="Google logo"
               width="16"

@@ -36,3 +36,4 @@ django-allauth==65.13.1
 requests==2.31.5
 types-requests==2.31.5
 PyJWT==2.9.0
+python-dotenv==1.0.0

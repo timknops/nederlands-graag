@@ -3,9 +3,12 @@
 import os
 import sys
 
+from dotenv import load_dotenv
+
 
 def main() -> None:
     """Run administrative tasks."""
+    load_dotenv()
     os.environ.setdefault(
         "DJANGO_SETTINGS_MODULE", "nederlands_graag.settings"
     )
