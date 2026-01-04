@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "nederlands_graag",
     "users",
     "curriculum",
+    "questions",
     "django.contrib.sites",
     "allauth",
     "allauth.account",
