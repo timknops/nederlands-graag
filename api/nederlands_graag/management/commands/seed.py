@@ -16,7 +16,7 @@ from curriculum.models import (
     ThemeProgressSnapshot,
 )
 from django.core.management.base import BaseCommand
-from users.factories import AdminFactory, LearnerFactory
+from users.factories import AdminFactory, LearnerFactory, PermissionFactory
 from users.models import Learner, User
 
 NUM_THEMES = 10
@@ -116,16 +116,14 @@ class Command(BaseCommand):
 
     def _create_learners(self) -> list:
         self.stdout.write(f"Creating {NUM_LEARNERS} learners...")
-        return [LearnerFactory() for _ in range(NUM_LEARNERS)]
-    
-    def _create_questions(self, lessons: list) -> None:
-        self.stdout.write("Creating questions for lessons...")
+        learners = []
 
-        for lesson in lessons:
-            num_questions = random.randint(*QUESTIONS_PER_LESSON)
+        for _ in range(NUM_LEARNERS):
+            learner = LearnerFactory()
+            PermissionFactory(learner=learner)
+            learners.append(learner)
 
-            for _ in range(num_questions):
-                QuestionFactory(lesson=lesson)
+        return learners
 
     def _create_progress(
         self, learners: list, themes: list, lessons: list
