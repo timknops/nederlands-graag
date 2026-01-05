@@ -5,7 +5,6 @@ from curriculum.factories import (
     LessonProgressFactory,
     ThemeFactory,
     ThemeProgressFactory,
-    QuestionFactory
 )
 from curriculum.models import (
     Lesson,
@@ -24,7 +23,6 @@ NUM_UNPUBLISHED_THEMES = 2
 LESSONS_PER_THEME = 50
 UNPUBLISHED_LESSONS_PER_THEME = 2
 NUM_LEARNERS = 3
-QUESTIONS_PER_LESSON = (1, 3)  # random between 1–3 questions per lesson
 
 
 class Command(BaseCommand):
@@ -45,7 +43,6 @@ class Command(BaseCommand):
         themes = self._create_themes()
         lessons = self._create_lessons(themes)
         learners = self._create_learners()
-        self._create_questions(lessons)
         self._create_progress(learners, themes, lessons)
 
         self.stdout.write(
@@ -76,11 +73,6 @@ class Command(BaseCommand):
         ThemeProgressSnapshot.objects.all().delete()
         LessonProgress.objects.all().delete()
         ThemeProgress.objects.all().delete()
-
-        # Questions
-        from curriculum.models import Question, AnswerOption
-        AnswerOption.objects.all().delete()
-        Question.objects.all().delete()
 
         Lesson.objects.all().delete()
         Theme.objects.all().delete()
