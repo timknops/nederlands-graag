@@ -15,7 +15,6 @@ export default function InterfaceLanguage({ data, setData }: InterfaceLanguagePr
         value={data.interfaceLanguage}
         onChange={(e) => setData({ ...data, interfaceLanguage: e.target.value as LanguageCode })}
       >
-        <option value="">Select a language</option>
         <option value="en">English</option>
         <option value="nl">Dutch</option>
         <option value="ua">Ukrainian</option>
