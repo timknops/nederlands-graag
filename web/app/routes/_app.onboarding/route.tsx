@@ -55,7 +55,7 @@ export default function OnboardingWizard() {
     }
   }, [isSuccess]);
 
-  // if redirect is true, use <Navigate /> to go to dashboard
+  // if redirect is true go to dashboard
   if (redirect) {
     return <Navigate to="/dashboard" />;
   }
@@ -80,7 +80,7 @@ export default function OnboardingWizard() {
         {/* Error alert if API fails */}
         {isError && (
           <div className="alert alert-error mt-4">
-            <span>{(error as Error)?.message || 'Failed to save _app.onboarding.'}</span>
+            <span>{(error as Error)?.message || 'Failed to save onboarding.'}</span>
           </div>
         )}
 

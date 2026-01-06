@@ -3,7 +3,7 @@ import type { OnboardingData, OnboardingResponse } from '~/types/onboarding';
 
 export const onboardingApi = {
   update: (payload: OnboardingData) =>
-    apiFetch<OnboardingResponse>('/users/_app.onboarding', {
+    apiFetch<OnboardingResponse>('/users/onboarding', {
       method: 'PATCH',
       body: JSON.stringify({
         native_language: payload.nativeLanguage,

@@ -125,7 +125,10 @@ export default function LearningGoals({ data, setData }: LearningGoalsProps) {
         {data.learningGoals
           .filter((g) => !goalOptions.includes(g))
           .map((goal) => (
-            <span key={goal} className="badge badge-secondary flex items-center gap-1">
+            <span
+              key={goal}
+              className="badge flex items-center gap-1 border border-green-300 bg-green-100 text-green-800"
+            >
               {goal}
               <button type="button" className="btn btn-xs btn-circle btn-ghost" onClick={removeOtherGoal}>
                 X

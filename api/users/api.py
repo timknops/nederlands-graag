@@ -49,22 +49,6 @@ def _get_learner_with_progress(user_id: int) -> Learner:
         raise HttpError(404, f"Learner for user {user_id} not found")
 
 
-def _get_learner_for_onboarding() -> Learner:
-    try:
-        user = User.objects.select_related("learner").get(username="user2")
-        return user.learner
-    except User.DoesNotExist:
-        raise HttpError(404, "User not found")
-
-
-def _to_learner_out(learner: Learner) -> LearnerOut:
-    return LearnerOut(
-        id=learner.id,
-        language_level=learner.language_level,
-        learning_goals=learner.learning_goals,
-    )
-
-
 def _to_profile_schema(learner: Learner) -> UserProfileOut:
     user: User = learner.user
 
@@ -124,6 +108,23 @@ def update_profile(
     return _to_profile_schema(learner)
 
 
+# ONBOARDING
+def _get_learner_for_onboarding() -> Learner:
+    try:
+        user = User.objects.select_related("learner").get(username="user2")
+        return user.learner
+    except User.DoesNotExist:
+        raise HttpError(404, "User not found")
+
+
+def _to_learner_out(learner: Learner) -> LearnerOut:
+    return LearnerOut(
+        id=learner.id,
+        language_level=learner.language_level,
+        learning_goals=learner.learning_goals,
+    )
+
+
 @users_router.patch("/onboarding")
 def onboarding(
     request: HttpRequest,
@@ -167,7 +168,6 @@ def csrf(request: HttpRequest) -> JsonResponse:
 def login_user(
     request: HttpRequest, data: LoginIn
 ) -> tuple[int, dict[str, str]]:
-
     user = authenticate(
         request,
         username=data.username,
