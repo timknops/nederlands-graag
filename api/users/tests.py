@@ -5,7 +5,7 @@ from ninja.errors import HttpError
 
 from .api import get_profile, update_profile
 from .models import Learner, User
-from .schemas import UserProfileUpdateSchema
+from .schemas import UserProfileIn
 
 
 class ProfileApiTests(TestCase):
@@ -30,7 +30,6 @@ class ProfileApiTests(TestCase):
     # GET /{user_id}
 
     def test_get_profile_returns_expected_user_profile(self) -> None:
-        # Happy path: bestaand user_id geeft correcte UserProfileSchema terug.
         # Arrange
         request = self.factory.get(f"/profile/{self.user.id}")
 
@@ -50,7 +49,6 @@ class ProfileApiTests(TestCase):
         self.assertEqual(result.lesson_progress, [])
 
     def test_get_profile_raises_404_when_learner_not_found(self) -> None:
-        # Error path: geen Learner gekoppeld aan user_id → 404.
         # Arrange
         request = self.factory.get("/profile/9999")
         missing_user_id: int = 9999
@@ -66,10 +64,7 @@ class ProfileApiTests(TestCase):
         )
 
     # PUT /{user_id}
-    def _valid_update_payload(
-        self, **overrides: Any
-    ) -> UserProfileUpdateSchema:
-        # Helper voor een geldig update-payload; houdt tests DRY en leesbaar.
+    def _valid_update_payload(self, **overrides: Any) -> UserProfileIn:
         data: Dict[str, Any] = {
             "username": "new_username",
             "email": "new@example.com",
@@ -79,7 +74,7 @@ class ProfileApiTests(TestCase):
             "language_level": "B1",
         }
         data.update(overrides)
-        return UserProfileUpdateSchema(**data)
+        return UserProfileIn(**data)
 
     def test_update_profile_raises_404_when_learner_not_found(self) -> None:
         # Error path: user zonder bijbehorende Learner → 404.
@@ -92,7 +87,7 @@ class ProfileApiTests(TestCase):
             email="no_learner@example.com",
         )
         request = self.factory.put(f"/profile/{other_user.id}")
-        payload: UserProfileUpdateSchema = self._valid_update_payload()
+        payload: UserProfileIn = self._valid_update_payload()
 
         # Act + Assert
         with self.assertRaises(HttpError) as ctx:
@@ -110,7 +105,7 @@ class ProfileApiTests(TestCase):
         # Invalid username: start met cijfer → 422.
         # Arrange
         request = self.factory.put(f"/profile/{self.user.id}")
-        payload: UserProfileUpdateSchema = self._valid_update_payload(
+        payload: UserProfileIn = self._valid_update_payload(
             username="1invalid"
         )
 
@@ -127,7 +122,7 @@ class ProfileApiTests(TestCase):
         # Invalid username: ongeldig karakter (bv '-') → 422.
         # Arrange
         request = self.factory.put(f"/profile/{self.user.id}")
-        payload: UserProfileUpdateSchema = self._valid_update_payload(
+        payload: UserProfileIn = self._valid_update_payload(
             username="invalid-name"
         )
 
@@ -144,9 +139,7 @@ class ProfileApiTests(TestCase):
         # Invalid first_name: bevat cijfer → 422.
         # Arrange
         request = self.factory.put(f"/profile/{self.user.id}")
-        payload: UserProfileUpdateSchema = self._valid_update_payload(
-            first_name="John1"
-        )
+        payload: UserProfileIn = self._valid_update_payload(first_name="John1")
 
         # Act + Assert
         with self.assertRaises(HttpError) as ctx:
@@ -161,9 +154,7 @@ class ProfileApiTests(TestCase):
         # Invalid last_name: bevat cijfer → 422.
         # Arrange
         request = self.factory.put(f"/profile/{self.user.id}")
-        payload: UserProfileUpdateSchema = self._valid_update_payload(
-            last_name="Doe2"
-        )
+        payload: UserProfileIn = self._valid_update_payload(last_name="Doe2")
 
         # Act + Assert
         with self.assertRaises(HttpError) as ctx:

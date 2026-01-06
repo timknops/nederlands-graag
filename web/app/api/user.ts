@@ -1,0 +1,25 @@
+import { apiFetch } from '../lib/api';
+
+export async function registerUser(username: string, email: string, password: string, confirmPassword: string) {
+  return apiFetch<{ detail: string; username?: string }>('/auth/signup', {
+    method: 'POST',
+    body: JSON.stringify({ username, email, password1: password, password2: confirmPassword }),
+  });
+}
+
+export async function loginUser(username: string, password: string) {
+  return apiFetch<{ detail: string }>('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  });
+}
+
+export async function getCurrentUser() {
+  return apiFetch<{ username: string; email?: string }>('/auth/me', {
+    method: 'GET',
+  });
+}
+
+export async function logoutUser() {
+  return apiFetch<{ detail: string }>('/auth/logout', { method: 'POST' });
+}

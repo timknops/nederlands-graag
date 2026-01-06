@@ -1,4 +1,6 @@
-import { Outlet, NavLink, useLocation, useMatches } from 'react-router';
+import { Outlet, NavLink, useLocation, useMatches, useNavigate } from 'react-router';
+import { getCurrentUser, logoutUser } from '~/api/user';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 /**
  * Route handle interface for customizing AppShell behavior.
@@ -63,6 +65,7 @@ const navItems = [
 export default function AppShell() {
   const location = useLocation();
   const matches = useMatches();
+  const queryClient = useQueryClient();
 
   // Get title from route handle, or default to current nav item label
   const routeTitle = matches
@@ -73,6 +76,25 @@ export default function AppShell() {
   const defaultTitle = navItems.find((item) => location.pathname.startsWith(item.href))?.label;
   const pageTitle = routeTitle?.title ?? defaultTitle ?? 'Nederlands Graag';
 
+  const navigate = useNavigate();
+
+  const { data: me, isLoading } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: getCurrentUser,
+    retry: false,
+  });
+
+  const logoutMutation = useMutation({
+    mutationFn: logoutUser,
+    onSuccess: () => {
+      queryClient.setQueryData(['currentUser'], null); // meteen "uitgelogd" in cache
+      navigate('/login', { replace: true });
+    },
+  });
+
+  function handleLogout() {
+    logoutMutation.mutate();
+  }
   return (
     <div className="drawer lg:drawer-open">
       <input id="app-drawer" type="checkbox" className="drawer-toggle" />
@@ -96,6 +118,30 @@ export default function AppShell() {
             </svg>
           </label>
           <div className="px-4 text-lg font-semibold">{pageTitle}</div>
+
+          <div className="ml-auto flex items-center gap-3">
+            {isLoading ? (
+              <span className="loading loading-spinner loading-sm"></span>
+            ) : me ? (
+              <div className="dropdown dropdown-end">
+                <button className="btn btn-ghost btn-sm">
+                  <span className="font-medium"> Logged in as: {me.username}</span>
+                </button>
+
+                <ul className="menu dropdown-content bg-base-100 rounded-box mt-2 w-52 p-2 shadow">
+                  <li>
+                    <button onClick={() => navigate('/profile')}>Go to profile</button>
+                  </li>
+                  <li>
+                    <button onClick={handleLogout} disabled={logoutMutation.isPending}>
+                      {logoutMutation.isPending && <span className="loading loading-spinner loading-xs"></span>}
+                      Logout
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            ) : null}
+          </div>
         </nav>
 
         <main className="p-4">
@@ -129,10 +175,6 @@ export default function AppShell() {
               </li>
             ))}
           </ul>
-
-          <div className="border-base-300 is-drawer-close:hidden border-t px-4 py-3">
-            <span className="text-base-content/50 text-xs whitespace-nowrap">© 2024 Nederlands Graag</span>
-          </div>
         </div>
       </div>
     </div>
