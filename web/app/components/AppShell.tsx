@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useLocation, useMatches } from 'react-router';
-import { useTitle } from '~/lib/title-context';
+import { useTitle } from '~/lib/TitleContext';
 
 /**
  * Route handle interface for customizing AppShell behavior.

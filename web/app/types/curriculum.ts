@@ -15,8 +15,6 @@ export interface Lesson {
   title: string;
   description: string;
   language_level: LanguageLevel;
-  progress: number;
-  completed: boolean;
 }
 
 export interface Theme {
@@ -27,9 +25,16 @@ export interface Theme {
   lessons_count: number;
 }
 
-export interface CurriculumResponse {
+export interface Themes {
   items: Theme[];
   count: number;
+}
+
+export interface ThemeWithLessons {
+  id: number;
+  title: string;
+  description: string;
+  lessons: Lesson[];
 }
 
 export interface LessonSearchResult {

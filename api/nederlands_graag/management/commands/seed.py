@@ -165,53 +165,69 @@ class Command(BaseCommand):
 
         progress_records = []
 
-        for learner in learners:
-            # First 2 themes: complete ALL published lessons
-            completed_theme_ids = {t.id for t in themes[:2]}
-            for lesson in lessons:
-                is_in_completed = lesson.theme_id in completed_theme_ids
-                if is_in_completed and lesson.is_published:
-                    progress_records.append(
-                        LessonProgress(
-                            learner=learner,
-                            lesson=lesson,
-                            progress=100,
-                            completed=True,
-                        )
-                    )
+        # Group lessons by theme and sort by language_level, then order
+        lessons_by_theme: dict[int, list[Lesson]] = {}
+        for lesson in lessons:
+            if lesson.is_published:
+                lessons_by_theme.setdefault(lesson.theme_id, []).append(lesson)
 
-            # Next 2 themes: partial progress
-            partial_theme_ids = {t.id for t in themes[2:4]}
-            lessons_in_partial = [
-                lesson
-                for lesson in lessons
-                if lesson.theme_id in partial_theme_ids and lesson.is_published
-            ]
-
-            # Add progress to ~50% of lessons in those themes
-            lessons_to_progress = random.sample(
-                lessons_in_partial, k=len(lessons_in_partial) // 2
+        # Sort lessons within each theme by language_level, then order
+        level_order = {level.value: i for i, level in enumerate(LanguageLevel)}
+        for theme_id in lessons_by_theme:
+            lessons_by_theme[theme_id].sort(
+                key=lambda lesson: (
+                    level_order.get(lesson.language_level, 99),
+                    lesson.order,
+                )
             )
 
-            for i, lesson in enumerate(lessons_to_progress):
-                # First half completed, rest in progress
-                if i < len(lessons_to_progress) // 2:
-                    progress_records.append(
-                        LessonProgress(
-                            learner=learner,
-                            lesson=lesson,
-                            progress=100,
-                            completed=True,
+        for learner in learners:
+            # Pick only a few themes to have progress (about 20%)
+            themes_with_progress = random.sample(
+                themes, k=max(1, len(themes) // 5)
+            )
+
+            for theme in themes_with_progress:
+                theme_lessons = lessons_by_theme.get(theme.id, [])
+                if not theme_lessons:
+                    continue
+
+                # Progress on only the first few lessons (1-5 lessons)
+                num_with_progress = random.randint(
+                    1, min(5, len(theme_lessons))
+                )
+                lessons_to_progress = theme_lessons[:num_with_progress]
+
+                for i, lesson in enumerate(lessons_to_progress):
+                    # Earlier lessons completed, last one might be in progress
+                    if i < len(lessons_to_progress) - 1:
+                        progress_records.append(
+                            LessonProgress(
+                                learner=learner,
+                                lesson=lesson,
+                                progress=100,
+                                completed=True,
+                            )
                         )
-                    )
-                else:
-                    progress_records.append(
-                        LessonProgress(
-                            learner=learner,
-                            lesson=lesson,
-                            progress=random.randint(10, 90),
-                            completed=False,
-                        )
-                    )
+                    else:
+                        # Last lesson: either completed or in-progress
+                        if random.random() < 0.5:
+                            progress_records.append(
+                                LessonProgress(
+                                    learner=learner,
+                                    lesson=lesson,
+                                    progress=100,
+                                    completed=True,
+                                )
+                            )
+                        else:
+                            progress_records.append(
+                                LessonProgress(
+                                    learner=learner,
+                                    lesson=lesson,
+                                    progress=random.randint(10, 90),
+                                    completed=False,
+                                )
+                            )
 
         LessonProgress.objects.bulk_create(progress_records)

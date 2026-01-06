@@ -22,7 +22,7 @@ export default function Goals({ data, setData }: Props) {
 
   return (
     <>
-      <h2 className="text-2xl font-bold mb-4">What are your learning goals?</h2>
+      <h2 className="mb-4 text-2xl font-bold">What are your learning goals?</h2>
 
       <div className="flex flex-col gap-3">
         {goalOptions.map((goal) => (

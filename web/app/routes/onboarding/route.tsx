@@ -59,7 +59,7 @@ export default function OnboardingWizard() {
   }
 
   return (
-    <div className="max-w-xl mx-auto py-10">
+    <div className="mx-auto max-w-xl py-10">
       {/* Step indicators at the top showing progress */}
       <div className="steps mb-8">
         <ul className="steps">
@@ -74,10 +74,10 @@ export default function OnboardingWizard() {
       </div>
 
       {/* Show the current step component */}
-      <div className="card bg-base-100 shadow-xl p-6">{steps[step]}</div>
+      <div className="card bg-base-100 p-6 shadow-xl">{steps[step]}</div>
 
       {/* Navigation buttons to go forward/back between steps */}
-      <div className="flex justify-between mt-6">
+      <div className="mt-6 flex justify-between">
         {/* Show the Back button only if we're past the first step */}
         {step > 0 && (
           // Go to the next step

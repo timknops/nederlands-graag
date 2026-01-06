@@ -8,7 +8,7 @@ export default function ThemeCard({ theme }: { theme: Theme }) {
 
   return (
     <Link
-      to={`/curriculum/themes/${theme.id}`}
+      to={`/curriculum/themes/${theme.id}/lessons`}
       className="group ring-base-300 hover:ring-primary block overflow-hidden rounded-xl ring-2 transition-all duration-200 hover:-translate-y-1 hover:ring-2"
     >
       <div className="relative">

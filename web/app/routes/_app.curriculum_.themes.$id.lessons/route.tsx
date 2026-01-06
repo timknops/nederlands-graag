@@ -6,7 +6,7 @@ import { useDynamicTitle } from '~/lib/TitleContext';
 
 // Static title shown immediately on page load, before data is fetched, avoids flash of untitled content
 export const handle: RouteHandle = {
-  title: 'Lessons in Theme: ',
+  title: 'Lessons in Theme',
 };
 
 export default function Theme() {
@@ -18,7 +18,9 @@ export default function Theme() {
     staleTime: 1000 * 60 * 5,
   });
 
-  const title = data?.items. ? `Lessons in Theme: '${data.name}'` : 'Theme';
+  console.log('Theme data:', data, 'Loading:', isLoading);
+
+  const title = data?.title ? `Lessons in Theme: '${data.title}'` : 'Lessons in Theme: ';
   useDynamicTitle(title);
 
   if (isLoading) {
@@ -35,8 +37,7 @@ export default function Theme() {
 
   return (
     <div>
-      <h1>{data.name}</h1>
-      <p>{data.description}</p>
+      <h1>YO</h1>
     </div>
   );
 }

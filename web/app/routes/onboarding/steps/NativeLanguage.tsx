@@ -9,7 +9,7 @@ type Props = {
 export default function NativeLanguage({ data, setData }: Props) {
   return (
     <>
-      <h2 className="text-2xl font-bold mb-4">What is your native language?</h2>
+      <h2 className="mb-4 text-2xl font-bold">What is your native language?</h2>
 
       <select
         className="select select-bordered w-full"

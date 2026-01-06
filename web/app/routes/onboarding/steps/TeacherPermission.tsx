@@ -8,7 +8,7 @@ type Props = {
 export default function TeacherPermission({ data, setData }: Props) {
   return (
     <>
-      <h2 className="text-2xl font-bold mb-4">Teacher Feedback</h2>
+      <h2 className="mb-4 text-2xl font-bold">Teacher Feedback</h2>
 
       <p className="mb-4">Would you like to allow a teacher to view your exercises and give feedback?</p>
 

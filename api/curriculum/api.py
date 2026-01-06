@@ -21,9 +21,9 @@ from users.models import LanguageLevel, Learner
 
 from .models import Lesson, LessonProgress, Theme
 from .schemas import (
-    LessonOut,
     LessonSearchOut,
     ThemeWithCountOut,
+    ThemeWithLessonsOut,
 )
 
 
@@ -120,15 +120,34 @@ def get_curriculum(
 
 @curriculum_router.get(
     "themes/{theme_id}/lessons",
-    response=List[LessonOut],
+    response=ThemeWithLessonsOut,
     summary="Get lessons for a specific theme",
 )
-@paginate()
-def get_theme_lessons(request: HttpRequest, theme_id: int) -> QuerySet[Lesson]:
-    theme = get_object_or_404(Theme, id=theme_id, is_published=True)
-    return theme.lessons.filter(is_published=True).order_by(
-        "language_level", "order"
+def get_theme_lessons(request: HttpRequest, theme_id: int) -> Theme:
+    # TODO: Should come from auth
+    learner = Learner.objects.first()
+
+    theme = get_object_or_404(
+        Theme.objects.prefetch_related(
+            Prefetch(
+                "lessons",
+                queryset=Lesson.objects.filter(is_published=True)
+                .order_by("language_level", "order")
+                .prefetch_related(
+                    Prefetch(
+                        "progress",
+                        queryset=LessonProgress.objects.filter(
+                            learner=learner
+                        ),
+                        to_attr="user_progress",
+                    )
+                ),
+            )
+        ),
+        id=theme_id,
+        is_published=True,
     )
+    return theme
 
 
 @curriculum_router.get(

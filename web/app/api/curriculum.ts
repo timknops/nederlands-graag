@@ -1,5 +1,5 @@
 import { apiFetch } from '~/lib/api';
-import type { CurriculumResponse, SearchResponse, ThemeSortOption } from '~/types/curriculum';
+import type { Lessons, SearchResponse, Themes, ThemeSortOption } from '~/types/curriculum';
 
 export interface ThemeFilters {
   sort?: ThemeSortOption;
@@ -24,7 +24,7 @@ export const curriculumApi = {
     if (filters.offset) params.set('offset', String(filters.offset));
 
     const query = params.toString();
-    return apiFetch<CurriculumResponse>(`/curriculum${query ? `?${query}` : ''}`);
+    return apiFetch<Themes>(`/curriculum${query ? `?${query}` : ''}`);
   },
 
   searchLessons: (filters: SearchFilters) => {
@@ -35,5 +35,9 @@ export const curriculumApi = {
     if (filters.offset) params.set('offset', String(filters.offset));
 
     return apiFetch<SearchResponse>(`/curriculum/lessons/search?${params.toString()}`);
+  },
+
+  getLessonsInTheme: (themeId: string) => {
+    return apiFetch<Lessons>(`/curriculum/themes/${themeId}/lessons`);
   },
 };

@@ -54,3 +54,11 @@ class LessonSearchOut(LessonOut):
     @staticmethod
     def resolve_completed(obj: Lesson) -> bool:
         return obj.get_completed()
+
+
+class ThemeWithLessonsOut(ThemeOut):
+    lessons: list[LessonWithProgressOut]
+
+    @staticmethod
+    def resolve_lessons(obj: Theme) -> list[Lesson]:
+        return obj.lessons.all()
