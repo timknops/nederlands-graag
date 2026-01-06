@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getCurrentUser, registerUser } from '../api/user';
+import { GoogleAuthButton } from '~/components/GoogleAuthButton';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -125,6 +126,8 @@ export default function RegisterPage() {
             </button>
           </div>
         </form>
+
+        <GoogleAuthButton mode="signup" />
 
         <div className="mt-4 text-center text-xs">
           <p className="mt-6">Already have an account?</p>
