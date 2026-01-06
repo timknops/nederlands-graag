@@ -103,7 +103,7 @@ export default function AppShell() {
       <input id="app-drawer" type="checkbox" className="drawer-toggle" />
 
       <div className="drawer-content">
-        <nav className="navbar bg-base-200 border-base-300 w-full border-b">
+        <nav className="navbar bg-base-200 border-base-300 fixed w-full border-b">
           <label htmlFor="app-drawer" aria-label="open sidebar" className="btn btn-square btn-ghost">
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -147,7 +147,7 @@ export default function AppShell() {
           </div>
         </nav>
 
-        <main className="px-4 pt-4 md:px-8 md:pt-8">
+        <main className="p-4 md:p-8">
           <Outlet />
         </main>
       </div>

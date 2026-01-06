@@ -1,4 +1,4 @@
-export const LANGUAGE_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
+export const LANGUAGE_LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
 export type LanguageLevel = (typeof LANGUAGE_LEVELS)[number];
 
 export const THEME_SORT_OPTIONS = [
@@ -15,6 +15,11 @@ export interface Lesson {
   title: string;
   description: string;
   language_level: LanguageLevel;
+}
+
+export interface LessonWithProgress extends Lesson {
+  progress: number;
+  completed: boolean;
 }
 
 export interface Theme {
@@ -34,8 +39,11 @@ export interface ThemeWithLessons {
   id: number;
   title: string;
   description: string;
-  lessons: Lesson[];
+  lessons: LessonWithProgress[];
 }
+
+// Type alias for API compatibility
+export type Lessons = ThemeWithLessons;
 
 export interface LessonSearchResult {
   id: number;

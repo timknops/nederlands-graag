@@ -94,15 +94,12 @@ def get_curriculum(
     sort: ThemeSortOption = ThemeSortOption.MOST_PROGRESS,
     hide_completed: bool = False,
 ) -> QuerySet[Theme]:
-    # TODO: Should come from auth
-    learner = Learner.objects.first()
-
     qs = Theme.objects.filter(is_published=True).annotate(
         completed_lessons_count=Count(
             "lessons",
             filter=Q(lessons__is_published=True)
             & Q(
-                lessons__progress__learner=learner,
+                lessons__progress__learner=request.user.learner,
                 lessons__progress__completed=True,
             ),
             distinct=True,
@@ -124,9 +121,6 @@ def get_curriculum(
     summary="Get lessons for a specific theme",
 )
 def get_theme_lessons(request: HttpRequest, theme_id: int) -> Theme:
-    # TODO: Should come from auth
-    learner = Learner.objects.first()
-
     theme = get_object_or_404(
         Theme.objects.prefetch_related(
             Prefetch(
@@ -137,7 +131,7 @@ def get_theme_lessons(request: HttpRequest, theme_id: int) -> Theme:
                     Prefetch(
                         "progress",
                         queryset=LessonProgress.objects.filter(
-                            learner=learner
+                            learner=request.user.learner
                         ),
                         to_attr="user_progress",
                     )
@@ -162,9 +156,6 @@ def search_lessons(
     language_level: Optional[LanguageLevel] = None,
     hide_completed: bool = False,
 ) -> List[LessonSearchOut]:
-    # TODO: Should come from auth
-    learner = Learner.objects.first()
-
     q = q.strip()
 
     lessons = (
@@ -185,7 +176,9 @@ def search_lessons(
         .prefetch_related(
             Prefetch(
                 "progress",
-                queryset=LessonProgress.objects.filter(learner=learner),
+                queryset=LessonProgress.objects.filter(
+                    learner=request.user.learner
+                ),
                 to_attr="user_progress",
             )
         )
@@ -194,6 +187,6 @@ def search_lessons(
     if language_level:
         lessons = _filter_by_language_level(lessons, language_level)
     if hide_completed:
-        lessons = _exclude_completed_lessons(lessons, learner)
+        lessons = _exclude_completed_lessons(lessons, request.user.learner)
 
     return list(lessons)
