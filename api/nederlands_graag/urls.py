@@ -16,19 +16,23 @@ Including another URLconf
 """
 
 from curriculum.api import curriculum_router
-from debug_toolbar.toolbar import debug_toolbar_urls  # type: ignore
+from debug_toolbar.toolbar import debug_toolbar_urls
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 from ninja import NinjaAPI
-from users.api import users_router
+from ninja.security import django_auth
+from users.api import auth_router, profile_router, users_router
 
-api = NinjaAPI()
+api = NinjaAPI(auth=django_auth)
 
 api.add_router("curriculum", curriculum_router)
-api.add_router("users", users_router)  # User related endpoints
+api.add_router("users", users_router)
+api.add_router("profile", profile_router)
 
+api.add_router("auth", auth_router)
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/", api.urls),
+    path("api/v1/accounts/", include("allauth.urls")),
 ] + debug_toolbar_urls()

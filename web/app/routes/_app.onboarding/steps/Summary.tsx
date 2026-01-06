@@ -1,13 +1,13 @@
 import type { OnboardingData } from '~/types/onboarding';
 
-type Props = {
+type SummaryProps = {
   data: OnboardingData;
 };
 
-export default function Summary({ data }: Props) {
+export default function Summary({ data }: SummaryProps) {
   return (
     <>
-      <h2 className="mb-4 text-2xl font-bold">Review your choices</h2>
+      <h2 className="card-title mb-4 text-2xl">Review your choices</h2>
 
       <ul className="ml-6 list-disc space-y-2">
         <li>
@@ -17,10 +17,11 @@ export default function Summary({ data }: Props) {
           <strong>Interface Language:</strong> {data.interfaceLanguage || 'Not selected'}
         </li>
         <li>
-          <strong>Level:</strong> {data.level || 'Not selected'}
+          <strong>Dutch Language Level:</strong> {data.languageLevel || 'Not selected'}
         </li>
         <li>
-          <strong>Goals:</strong> {data.goals.length > 0 ? data.goals.join(', ') : 'No goals selected'}
+          <strong>Learning Goals:</strong>{' '}
+          {data.learningGoals.length > 0 ? data.learningGoals.join(', ') : 'No goals selected'}
         </li>
         <li>
           <strong>Teacher Feedback:</strong> {data.teacherPermission ? 'Allowed' : 'Not allowed'}

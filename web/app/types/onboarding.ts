@@ -1,8 +1,16 @@
-// This describes what my onboarding data looks like, helps TypeScript catch mistakes
-export type OnboardingData = {
-  nativeLanguage: string;
-  interfaceLanguage: string;
-  level: string;
-  goals: string[];
+export type LanguageCode = 'en' | 'nl' | 'ua';
+export type LanguageLevelCode = 'A0' | 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+
+export interface OnboardingData {
+  nativeLanguage: LanguageCode;
+  interfaceLanguage: LanguageCode;
+  languageLevel: LanguageLevelCode;
+  learningGoals: string[];
   teacherPermission: boolean;
-};
+}
+
+export interface OnboardingResponse {
+  id: number;
+  language_level: LanguageLevelCode;
+  learning_goals: string[];
+}

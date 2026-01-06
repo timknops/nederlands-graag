@@ -1,11 +1,11 @@
 import type { OnboardingData } from '~/types/onboarding';
 
-type Props = {
+type LearningGoalsProps = {
   data: OnboardingData;
   setData: (data: OnboardingData) => void;
 };
 
-export default function Goals({ data, setData }: Props) {
+export default function LearningGoals({ data, setData }: LearningGoalsProps) {
   const goalOptions = [
     'Daily conversation',
     'Work communication',
@@ -15,14 +15,16 @@ export default function Goals({ data, setData }: Props) {
   ];
 
   function toggleGoal(goal: string) {
-    const updatedGoals = data.goals.includes(goal) ? data.goals.filter((g) => g !== goal) : [...data.goals, goal];
+    const updatedGoals = data.learningGoals.includes(goal)
+      ? data.learningGoals.filter((g) => g !== goal)
+      : [...data.learningGoals, goal];
 
-    setData({ ...data, goals: updatedGoals });
+    setData({ ...data, learningGoals: updatedGoals });
   }
 
   return (
     <>
-      <h2 className="mb-4 text-2xl font-bold">What are your learning goals?</h2>
+      <h2 className="card-title mb-4 text-2xl">What are your learning goals?</h2>
 
       <div className="flex flex-col gap-3">
         {goalOptions.map((goal) => (
@@ -31,7 +33,7 @@ export default function Goals({ data, setData }: Props) {
             <input
               type="checkbox"
               className="checkbox"
-              checked={data.goals.includes(goal)}
+              checked={data.learningGoals.includes(goal)}
               onChange={() => toggleGoal(goal)}
             />
           </label>

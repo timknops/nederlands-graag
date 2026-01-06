@@ -1,14 +1,14 @@
 import type { OnboardingData } from '~/types/onboarding';
 
-type Props = {
+type TeacherPermissionProps = {
   data: OnboardingData;
   setData: (data: OnboardingData) => void;
 };
 
-export default function TeacherPermission({ data, setData }: Props) {
+export default function TeacherPermission({ data, setData }: TeacherPermissionProps) {
   return (
     <>
-      <h2 className="mb-4 text-2xl font-bold">Teacher Feedback</h2>
+      <h2 className="card-title mb-4 text-2xl">Teacher Feedback</h2>
 
       <p className="mb-4">Would you like to allow a teacher to view your exercises and give feedback?</p>
 
