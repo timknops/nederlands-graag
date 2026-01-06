@@ -17,6 +17,8 @@ from curriculum.models import (
 from django.core.management.base import BaseCommand
 from users.factories import AdminFactory, LearnerFactory, PermissionFactory
 from users.models import Learner, User
+from questions.factories import QuestionFactory
+from questions.models import AnswerOption, Question, UserQuestionAttempt
 
 NUM_THEMES = 10
 NUM_UNPUBLISHED_THEMES = 2
@@ -42,6 +44,14 @@ class Command(BaseCommand):
         self._create_superuser()
         themes = self._create_themes()
         lessons = self._create_lessons(themes)
+
+        # Create questions for published lessons
+        self.stdout.write("Creating questions for lessons...")
+        for lesson in lessons:
+            if not getattr(lesson, "is_published", True):
+                continue
+            QuestionFactory(lesson=lesson)
+
         learners = self._create_learners()
         self._create_progress(learners, themes, lessons)
 
@@ -67,6 +77,11 @@ class Command(BaseCommand):
         # Users
         User.objects.all().delete()
         Learner.objects.all().delete()
+
+        # Questions
+        UserQuestionAttempt.objects.all().delete()
+        AnswerOption.objects.all().delete()
+        Question.objects.all().delete()
 
         # Curriculum
         LessonProgressSnapshot.objects.all().delete()
