@@ -1,57 +1,101 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { useParams } from 'react-router';
-
-type ApiOption = { id: number; text: string; order?: number };
-type ApiQuestion = {
-  id: number;
-  text: string;
-  kind?: string;
-  target_level?: string;
-  order?: number;
-  is_active?: boolean;
-  options: ApiOption[];
-};
+import { useQuery } from '@tanstack/react-query';
+import { questionApi } from '~/api/question';
+import type { ApiQuestion } from '~/types/question';
 
 export default function LessonQuestionsPage() {
   const { lessonId } = useParams<{ lessonId: string }>();
 
-  // Hardcoded API-shaped question
-  const question: ApiQuestion = {
-    id: 3601,
-    text: 'Student others condition',
-    kind: 'mcq',
-    target_level: 'C1',
-    order: 1,
-    is_active: true,
-    options: [
-      { id: 12643, text: 'Issue teacher relate individual', order: 1 },
-      { id: 12644, text: 'Different generation', order: 2 },
-      { id: 12645, text: 'Score something major indicate', order: 3 },
-    ],
-  };
-
-  // local demo
-  const sortedOptions = useMemo(
-    () => [...question.options].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
-    [question.options]
-  );
-  const demoCorrectOptionId = sortedOptions[0]?.id ?? null;
-
   const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
+  const [correctOptionId, setCorrectOptionId] = useState<number | null>(null);
 
+  // Fetch the next question for the lesson
+  const { data: question, isLoading, error, refetch, isFetching } = useQuery<ApiQuestion, Error>({
+    queryKey: ['questions', 'next', lessonId],
+    queryFn: async () => questionApi.getNext(lessonId!),
+    enabled: !!lessonId,
+    retry: false,
+  });
+
+  // Clear local selection/feedback when a new question arrives
+  useEffect(() => {
+    setSelectedOptionId(null);
+    setSubmitted(false);
+    setIsCorrect(null);
+    setCorrectOptionId(null);
+  }, [question?.id]);
+
+  // Sort options defensively by `order`
+  const sortedOptions = useMemo(
+    () => (question ? [...question.options].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) : []),
+    [question]
+  );
+
+  // For now we don't submit answers to backend; just local state
   const onSelect = (id: number) => {
     if (submitted) return;
     setSelectedOptionId(id);
   };
 
+  // Local submit stub (no POST yet)
   const onSubmit = () => {
     if (selectedOptionId == null) return;
-    const correct = selectedOptionId === demoCorrectOptionId;
-    setIsCorrect(correct);
+    // mark as submitted for UI feedback; backend  will replace later
     setSubmitted(true);
+    setIsCorrect(null);
+    setCorrectOptionId(null);
   };
+
+  // Loading
+  if (isLoading || isFetching) {
+    return (
+      <main className="bg-base-200 min-h-screen flex items-center justify-center p-8">
+        <span className="loading loading-spinner loading-lg" />
+      </main>
+    );
+  }
+
+  // Handle API errors
+  if (error) {
+    const status = (error as any)?.status;
+    if (status === 404) {
+      return (
+        <main className="bg-base-200 min-h-screen flex items-start justify-center p-8">
+          <div className="w-full max-w-2xl">
+            <div className="card bg-base-100 shadow-md">
+              <div className="card-body">
+                <h2 className="text-xl font-semibold">Lesson complete</h2>
+                <p className="text-base-content/70 mt-2">There are no more questions for this lesson.</p>
+              </div>
+            </div>
+          </div>
+        </main>
+      );
+    }
+
+    return (
+      <main className="bg-base-200 min-h-screen flex items-start justify-center p-8">
+        <div className="w-full max-w-2xl">
+          <div className="card bg-base-100 shadow-md">
+            <div className="card-body">
+              <h2 className="text-xl font-semibold">Failed to load question</h2>
+              <p className="text-base-content/70 mt-2">{error instanceof Error ? error.message : 'Unknown error'}</p>
+              <div className="mt-4">
+                <button className="btn btn-sm" onClick={() => refetch()}>
+                  Retry
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (!question) return null;
 
   return (
     <main className="bg-base-200 min-h-screen flex items-start justify-center p-8">
@@ -61,6 +105,7 @@ export default function LessonQuestionsPage() {
             <div className="mb-2 flex items-baseline justify-between">
               <div>
                 <h1 className="text-2xl font-semibold">Practice — Lesson {lessonId ?? ''}</h1>
+                <p className="text-sm text-base-content/60">Multiple choice</p>
               </div>
             </div>
 
@@ -75,7 +120,7 @@ export default function LessonQuestionsPage() {
                   const feedback =
                     submitted
                       ? {
-                          correct: demoCorrectOptionId === opt.id,
+                          correct: correctOptionId != null ? opt.id === correctOptionId : isCorrect === true && chosen,
                           chosen,
                         }
                       : undefined;
@@ -102,31 +147,7 @@ export default function LessonQuestionsPage() {
                 >
                   Submit
                 </button>
-
-                {submitted && isCorrect && (
-                  <div className="alert alert-success shadow-sm">
-                    <div>
-                      <span className="font-medium">Correct!</span>
-                      <div className="text-sm">Goed gedaan — dat is het juiste antwoord.</div>
-                    </div>
-                  </div>
-                )}
-
-                {submitted && isCorrect === false && (
-                  <div className="alert alert-error shadow-sm">
-                    <div>
-                      <span className="font-medium">Incorrect</span>
-                      <div className="text-sm">Helaas — probeer het nog eens of bekijk de uitleg.</div>
-                    </div>
-                  </div>
-                )}
               </div>
-
-              {submitted && (
-                <div className="mt-4 text-sm text-base-content/70">
-                  temp tesst
-                </div>
-              )}
             </section>
           </div>
         </div>
@@ -135,7 +156,7 @@ export default function LessonQuestionsPage() {
   );
 }
 
-
+/* OptionButton component */
 function OptionButton({
   option,
   index,
@@ -144,7 +165,7 @@ function OptionButton({
   onSelect,
   feedback,
 }: {
-  option: ApiOption;
+  option: { id: number; text: string; order?: number };
   index: number;
   selected: boolean;
   disabled?: boolean;
@@ -152,7 +173,7 @@ function OptionButton({
   feedback?: { correct: boolean; chosen: boolean } | undefined;
 }) {
   let classes = 'btn w-full text-left justify-start';
-  if (selected && !feedback) classes += ' btn-outline btn-primary';
+  if (selected && !feedback) classes += ' btn-primary text-white';
   if (disabled && !feedback) classes += ' opacity-70 cursor-not-allowed';
   if (feedback) {
     if (feedback.correct) {
@@ -166,7 +187,7 @@ function OptionButton({
     classes += ' btn-ghost';
   }
 
-  const letter = String.fromCharCode(65 + (index % 26)); // 0 -> A, 1 -> B, etc.
+  const letter = String.fromCharCode(65 + (index % 26));
 
   return (
     <button
@@ -180,11 +201,7 @@ function OptionButton({
     >
       <div className="flex w-full items-center justify-between">
         <div className="flex items-center gap-3">
-          <div
-            className={`w-8 h-8 flex items-center justify-center rounded-md font-semibold ${
-              selected ? 'bg-primary text-white' : 'bg-base-200 text-base-content/70'
-            }`}
-          >
+          <div className={`w-8 h-8 flex items-center justify-center rounded-md font-semibold ${selected ? 'bg-primary text-white' : 'bg-base-200 text-base-content/70'}`}>
             {letter}
           </div>
           <div>{option.text}</div>
