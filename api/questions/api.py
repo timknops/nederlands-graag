@@ -126,13 +126,12 @@ def submit_answer(
     correct_option_id = correct_opt.id if correct_opt else None
     is_correct = bool(selected_option and selected_option.is_correct)
 
-    with transaction.atomic():
-        attempt = UserQuestionAttempt.objects.create(
-            learner=learner,
-            question=question,
-            selected_option=selected_option,
-            is_correct=is_correct,
-        )
+    attempt = UserQuestionAttempt.objects.create(
+        learner=learner,
+        question=question,
+        selected_option=selected_option,
+        is_correct=is_correct,
+    )
 
     return {
         "is_correct": is_correct,
