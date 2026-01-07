@@ -3,7 +3,10 @@ type Props = {
 };
 
 export function GoogleAuthButton({ mode = 'login' }: Props) {
-  const googleUrl = `${import.meta.env.VITE_API_BASE_URL}/api/v1/accounts/google/login/?process=${mode}&next=${encodeURIComponent(new URL('/curriculum', import.meta.env.VITE_WEB_BASE_URL).toString())}`;
+  const apiBase = 'http://localhost:8000';
+  const webBase = 'http://localhost:5713/curriculum';
+
+  const googleUrl = `${apiBase}/api/v1/accounts/google/login/` + `?process=${mode}&next=${encodeURIComponent(webBase)}`;
   return (
     <div className="mt-4 text-center text-xs">
       <a className="btn google" href={googleUrl}>
