@@ -30,7 +30,7 @@ export default function Summary({ data }: SummaryProps) {
         {data.teacherPermission && (
           <li>
             <strong>Teacher Emails:</strong>{' '}
-            {data.teacherEmail && data.teacherEmail.length > 0 ? data.teacherEmail.join(', ') : 'No teachers added'}
+            {data.teacherEmails && data.teacherEmails.length > 0 ? data.teacherEmails.join(', ') : 'No teachers added'}
           </li>
         )}
       </ul>

@@ -10,7 +10,7 @@ export default function TeacherPermission({ data, setData }: TeacherPermissionPr
   const [emailInput, setEmailInput] = useState(''); // current input
   const [error, setError] = useState(''); // validation error
 
-  const teacherEmails = data.teacherEmail ?? [];
+  const teacherEmails = data.teacherEmails ?? [];
 
   // simple email validation
   function isValidEmail(email: string) {
@@ -19,7 +19,7 @@ export default function TeacherPermission({ data, setData }: TeacherPermissionPr
 
   // toggle permission
   function togglePermission(allowed: boolean) {
-    setData({ ...data, teacherPermission: allowed, teacherEmail: allowed ? teacherEmails : [] });
+    setData({ ...data, teacherPermission: allowed, teacherEmails: allowed ? teacherEmails : [] });
 
     setEmailInput('');
     setError('');
@@ -37,7 +37,7 @@ export default function TeacherPermission({ data, setData }: TeacherPermissionPr
       return;
     }
 
-    setData({ ...data, teacherEmail: [...teacherEmails, emailInput] });
+    setData({ ...data, teacherEmails: [...teacherEmails, emailInput] });
 
     setEmailInput('');
     setError('');
@@ -47,7 +47,7 @@ export default function TeacherPermission({ data, setData }: TeacherPermissionPr
   function removeEmail(email: string) {
     setData({
       ...data,
-      teacherEmail: teacherEmails.filter((e) => e !== email),
+      teacherEmails: teacherEmails.filter((e) => e !== email),
     });
   }
 

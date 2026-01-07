@@ -55,9 +55,9 @@ export default function OnboardingWizard() {
     }
   }, [isSuccess]);
 
-  // if redirect is true go to dashboard
+  // if redirect is true go to curriculum page
   if (redirect) {
-    return <Navigate to="/dashboard" />;
+    return <Navigate to="/curriculum" />;
   }
 
   return (

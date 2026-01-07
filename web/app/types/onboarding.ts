@@ -7,7 +7,7 @@ export interface OnboardingData {
   languageLevel: LanguageLevelCode;
   learningGoals: string[];
   teacherPermission: boolean;
-  teacherEmail?: string[];
+  teacherEmails?: string[];
 }
 
 export interface OnboardingResponse {

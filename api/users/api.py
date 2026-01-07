@@ -148,7 +148,10 @@ def onboarding(
         # Update or create permission
         Permission.objects.update_or_create(
             learner=learner,
-            defaults={"permission_granted": data.teacher_permission},
+            defaults={
+                "permission_granted": data.teacher_permission,
+                "teacher_emails": data.teacher_emails or [],
+            },
         )
 
     return _to_learner_out(learner)
