@@ -20,9 +20,9 @@ export default function QuestionCard({
   );
 
   return (
-    <main className="bg-base-200 min-h-screen flex items-start justify-center p-8">
-      <div className="w-full max-w-2xl">
-        <div className="card bg-base-100 shadow-md">
+    <main className="bg-base-100 min-h-screen flex items-start justify-center p-8">
+      <div className="w-full max-w-3xl">
+        <div className="card bg-base-200 shadow-md">
           <div className="card-body">
 
             <section className="mt-4">

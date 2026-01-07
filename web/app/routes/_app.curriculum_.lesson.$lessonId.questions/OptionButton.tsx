@@ -10,14 +10,7 @@ export default function OptionButton({
   feedback,
 }: OptionButtonProps) {
   // base classes
-  let classes = 'btn w-full text-left justify-start';
-
-  // Selected (no feedback): make it fully filled and match hover
-  if (selected && !feedback) {
-    classes += ' btn-primary text-white border-0 hover:bg-primary hover:text-white';
-  } else if (disabled && !feedback) {
-    classes += ' opacity-70 cursor-not-allowed';
-  }
+  let classes = 'btn w-full text-left justify-start transition-colors duration-150';
 
   // After submit: success / error / neutral states
   if (feedback) {
@@ -28,9 +21,17 @@ export default function OptionButton({
     } else {
       classes = 'btn w-full text-left justify-start btn-ghost';
     }
-  } else if (!selected) {
-    // Unselected default (ghost) so hover shows blue
-    classes += ' btn-ghost';
+  } else {
+    // Not submitted yet
+    if (selected) {
+      // Selected (no feedback): make it fully filled and match hover
+      classes += ' btn-primary text-white border-0 hover:bg-primary hover:text-white';
+    } else if (disabled) {
+      classes += ' opacity-70 cursor-not-allowed';
+    } else {
+      // Unselected default: white background with border and slight shadow
+      classes += ' bg-base-100 border border-base-300 shadow-sm hover:bg-base-100/95';
+    }
   }
 
   const letter = String.fromCharCode(65 + (index % 26));
@@ -53,7 +54,7 @@ export default function OptionButton({
         <div className="flex items-center gap-3">
           <div
             className={`w-8 h-8 flex items-center justify-center rounded-md font-semibold ${
-              selected ? 'bg-primary text-white' : 'bg-base-200 text-base-content/70'
+              selected ? 'bg-primary text-white' : 'bg-base-100 text-base-content/80'
             }`}
           >
             {letter}

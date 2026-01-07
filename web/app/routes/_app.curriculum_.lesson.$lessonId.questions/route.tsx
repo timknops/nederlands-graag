@@ -65,7 +65,7 @@ export default function LessonQuestionsPage() {
     }
   };
 
-  // Loading / error / empty states same as before
+  // Loading / error / empty
   if (isLoading || isFetching) {
     return (
       <main className="bg-base-200 min-h-screen flex items-center justify-center p-8">
@@ -78,9 +78,9 @@ export default function LessonQuestionsPage() {
     const status = (error as any)?.status;
     if (status === 404) {
       return (
-        <main className="bg-base-200 min-h-screen flex items-start justify-center p-8">
+        <main className="bg-base-100 min-h-screen flex items-start justify-center p-8">
           <div className="w-full max-w-2xl">
-            <div className="card bg-base-100 shadow-md">
+            <div className="card bg-base-200 shadow-md">
               <div className="card-body">
                 <h2 className="text-xl font-semibold">Lesson complete</h2>
                 <p className="text-base-content/70 mt-2">There are no more questions for this lesson.</p>
