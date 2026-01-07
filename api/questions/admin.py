@@ -17,10 +17,9 @@ class QuestionAdmin(admin.ModelAdmin):
         "lesson",
         "order",
         "short_text",
-        "target_level",
         "is_active",
     )
-    list_filter = ("target_level", "is_active")
+    list_filter = ("is_active",)
     search_fields = ("text",)
     ordering = ("lesson", "order")
     inlines = (AnswerOptionInline,)

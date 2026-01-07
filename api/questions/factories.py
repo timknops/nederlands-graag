@@ -25,8 +25,6 @@ class QuestionFactory(DjangoModelFactory):
     lesson = factory.SubFactory(LessonFactory)
     text = factory.LazyFunction(lambda: fake.sentence(nb_words=6).rstrip("."))
     kind = Question.Kind.MCQ
-    # default target level to the lesson's language level
-    target_level = factory.LazyAttribute(lambda obj: obj.lesson.language_level)
     order = 0
     is_active = True
 

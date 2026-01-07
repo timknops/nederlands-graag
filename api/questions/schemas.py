@@ -18,7 +18,7 @@ class QuestionOut(ModelSchema):
 
     class Meta:
         model = Question
-        fields = ["id", "text", "kind", "target_level", "order", "is_active"]
+        fields = ["id", "text", "kind", "order", "is_active"]
 
     @staticmethod
     def resolve_options(obj: Question) -> List[AnswerOption]:

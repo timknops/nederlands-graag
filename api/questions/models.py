@@ -1,7 +1,5 @@
 from django.db import models
 
-from users.models import LanguageLevel
-
 
 class Question(models.Model):
     """Parent model for different question kinds."""
@@ -16,11 +14,6 @@ class Question(models.Model):
     text = models.TextField()
     kind = models.CharField(
         max_length=10, choices=Kind.choices, default=Kind.MCQ
-    )
-    target_level = models.CharField(
-        max_length=2,
-        choices=LanguageLevel.choices,
-        default=LanguageLevel.A0,
     )
     order = models.PositiveIntegerField()
     is_active = models.BooleanField(default=True)
