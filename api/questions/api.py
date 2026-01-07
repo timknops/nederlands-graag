@@ -53,7 +53,7 @@ def _serialize_question(
     summary="Next question learner hasn't answered (any attempt excluded)",
 )
 def get_next_unanswered(request: HttpRequest, lesson_id: int):
-    """Return the next question for a lesson that the learner hasn't attempted yet."""
+    """Return the next question that has not been answered yet."""
     learner = _get_learner(request)
     lesson = get_object_or_404(Lesson, id=lesson_id)
 
