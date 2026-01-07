@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useParams } from 'react-router';
+import { useParams , useNavigate} from 'react-router';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { questionApi } from '~/api/question';
 import type { ApiQuestion, SubmitResponse } from '~/types/question';
@@ -13,6 +13,7 @@ export default function LessonQuestionsPage() {
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [correctOptionId, setCorrectOptionId] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const navigate = useNavigate();
 
   const { data: question, isLoading, error, refetch, isFetching } = useQuery<ApiQuestion, Error>({
     queryKey: ['questions', 'next', lessonId],
@@ -83,6 +84,15 @@ export default function LessonQuestionsPage() {
               <div className="card-body">
                 <h2 className="text-xl font-semibold">Lesson complete</h2>
                 <p className="text-base-content/70 mt-2">There are no more questions for this lesson.</p>
+
+                <div className="mt-4">
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => navigate('/curriculum')}
+                  >
+                    Back to curriculum
+                  </button>
+                </div>
               </div>
             </div>
           </div>
