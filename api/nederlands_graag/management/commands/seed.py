@@ -1,5 +1,7 @@
+import os
 import random
 
+from allauth.socialaccount.models import SocialApp
 from curriculum.factories import (
     LessonFactory,
     LessonProgressFactory,
@@ -14,6 +16,7 @@ from curriculum.models import (
     ThemeProgress,
     ThemeProgressSnapshot,
 )
+from django.contrib.sites.models import Site
 from django.core.management.base import BaseCommand
 from users.factories import AdminFactory, LearnerFactory, PermissionFactory
 from users.models import Learner, User
@@ -39,6 +42,8 @@ class Command(BaseCommand):
         if options["clear"]:
             self._clear_data()
 
+        self._setup_sites_and_oauth()
+
         self._create_superuser()
         themes = self._create_themes()
         lessons = self._create_lessons(themes)
@@ -60,6 +65,38 @@ class Command(BaseCommand):
 
         AdminFactory()
         self.stdout.write("Created superuser 'admin'")
+
+    def _setup_sites_and_oauth(self) -> None:
+        # Site setup for django-allauth
+        site, _ = Site.objects.update_or_create(
+            id=1,
+            defaults={"domain": "localhost", "name": "localhost"},
+        )
+
+        client_id = os.environ.get("GOOGLE_CLIENT_ID")
+        secret = os.environ.get("GOOGLE_CLIENT_SECRET")
+
+        # If client id or secret not set, skip social app creation
+        if not client_id or not secret:
+            self.stdout.write(
+                f"Skipping Google SocialApp: missing "
+                f"{'GOOGLE_CLIENT_ID ' if not client_id else ''}"
+                f"{'GOOGLE_CLIENT_SECRET' if not secret else ''}"
+            )
+            return
+
+        app, _ = SocialApp.objects.update_or_create(
+            provider="google",
+            defaults={
+                "name": "Google",
+                "client_id": client_id,
+                "secret": secret,
+            },
+        )
+
+        # Associate the SocialApp with the site
+        app.sites.set([site])
+        self.stdout.write("Seeded Site(s) + Google SocialApp")
 
     def _clear_data(self) -> None:
         self.stdout.write("Clearing existing data...")
