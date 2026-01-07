@@ -2,22 +2,27 @@ from typing import List, Optional
 from datetime import datetime
 
 from ninja import Schema
+from ninja.orm import ModelSchema
+
+from .models import Question, AnswerOption
 
 
-class AnswerOptionOut(Schema):
-    id: int
-    text: str
-    order: int
+class AnswerOptionOut(ModelSchema):
+    class Meta:
+        model = AnswerOption
+        fields = ["id", "text", "order"]
 
 
-class QuestionOut(Schema):
-    id: int
-    text: str
-    kind: str
-    target_level: str
-    order: int
-    is_active: bool
+class QuestionOut(ModelSchema):
     options: List[AnswerOptionOut] = []
+
+    class Meta:
+        model = Question
+        fields = ["id", "text", "kind", "target_level", "order", "is_active"]
+
+    @staticmethod
+    def resolve_options(obj: Question) -> List[AnswerOption]:
+        return list(obj.options.all().order_by("order"))
 
 
 class SubmitAnswerIn(Schema):
@@ -30,6 +35,7 @@ class SubmitAnswerOut(Schema):
     attempt_id: int
 
 
+# Use a plain Schema for attempts so the response contains FK ids
 class UserQuestionAttemptOut(Schema):
     id: int
     learner_id: int

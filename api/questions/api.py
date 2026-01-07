@@ -1,6 +1,5 @@
-from typing import Any, Dict, List
+from typing import List
 
-from django.db import transaction
 from django.shortcuts import get_object_or_404
 from ninja import Router
 from ninja.errors import HttpError
@@ -9,11 +8,7 @@ from django.http import HttpRequest
 from curriculum.models import Lesson
 from users.models import Learner
 
-from .models import (
-    Question,
-    AnswerOption,
-    UserQuestionAttempt,
-)
+from .models import Question, AnswerOption, UserQuestionAttempt
 from .schemas import QuestionOut, SubmitAnswerIn, SubmitAnswerOut
 
 questions_router = Router(tags=["questions"])
@@ -33,26 +28,6 @@ def _get_learner(request: HttpRequest) -> Learner:
         raise HttpError(404, "Learner not found")
 
     return learner
-
-
-def _serialize_question(
-    q: Question, include_options: bool = True
-) -> Dict[str, Any]:
-    """Return a JSON-serializable dict for a Question instance."""
-    data: Dict[str, Any] = {
-        "id": q.id,
-        "text": q.text,
-        "kind": q.kind,
-        "target_level": q.target_level,
-        "order": q.order,
-        "is_active": q.is_active,
-    }
-    if include_options:
-        opts = q.options.all().order_by("order")
-        data["options"] = [
-            {"id": o.id, "text": o.text, "order": o.order} for o in opts
-        ]
-    return data
 
 
 @questions_router.get(
@@ -79,7 +54,7 @@ def get_next_unanswered(request: HttpRequest, lesson_id: int):
     )
     if not q:
         raise HttpError(404, "No available questions for this learner/lesson")
-    return _serialize_question(q)
+    return q
 
 
 @questions_router.get(
@@ -89,15 +64,14 @@ def get_next_unanswered(request: HttpRequest, lesson_id: int):
 )
 def list_lesson_questions(request: HttpRequest, lesson_id: int):
     """List all questions in a lesson, ordered, with options included."""
-    _get_learner(request)  # Replace later with auth
+    _get_learner(request)  # auth check
     lesson = get_object_or_404(Lesson, id=lesson_id)
 
-    qs = (
+    return (
         Question.objects.filter(lesson=lesson)
         .order_by("order")
         .prefetch_related("options")
     )
-    return [_serialize_question(q) for q in qs]
 
 
 @questions_router.post(
@@ -133,8 +107,8 @@ def submit_answer(
         is_correct=is_correct,
     )
 
-    return {
-        "is_correct": is_correct,
-        "correct_option_id": correct_option_id,
-        "attempt_id": attempt.id,
-    }
+    return SubmitAnswerOut(
+        is_correct=is_correct,
+        correct_option_id=correct_option_id,
+        attempt_id=attempt.id,
+    )
