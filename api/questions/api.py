@@ -20,10 +20,18 @@ questions_router = Router(tags=["questions"])
 
 
 def _get_learner(request: HttpRequest) -> Learner:
-    """Resolve a learner for requests (replace with auth mapping later)."""
-    learner = Learner.objects.first()
-    if not learner:
+    """Resolve a learner from the authenticated request user."""
+    user = getattr(request, "user", None)
+    if not user or not getattr(user, "is_authenticated", False):
+        raise HttpError(401, "Authentication required")
+
+    try:
+        learner = user.learner
+    except AttributeError:
+        raise HttpError(401, "Authentication required")
+    except Learner.DoesNotExist:
         raise HttpError(404, "Learner not found")
+
     return learner
 
 
