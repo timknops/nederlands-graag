@@ -1,8 +1,8 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { useParams } from 'react-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { questionApi } from '~/api/question';
-import type { ApiQuestion } from '~/types/question';
+import type { ApiQuestion, SubmitResponse } from '~/types/question';
 
 export default function LessonQuestionsPage() {
   const { lessonId } = useParams<{ lessonId: string }>();
@@ -12,6 +12,9 @@ export default function LessonQuestionsPage() {
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [correctOptionId, setCorrectOptionId] = useState<number | null>(null);
 
+  // Local submission flag (used while POST is in-flight and while refetch runs)
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   // Fetch the next question for the lesson
   const { data: question, isLoading, error, refetch, isFetching } = useQuery<ApiQuestion, Error>({
     queryKey: ['questions', 'next', lessonId],
@@ -20,12 +23,13 @@ export default function LessonQuestionsPage() {
     retry: false,
   });
 
-  // Clear local selection/feedback when a new question arrives
+  // When query returns a different question, clear local selection/feedback
   useEffect(() => {
     setSelectedOptionId(null);
     setSubmitted(false);
     setIsCorrect(null);
     setCorrectOptionId(null);
+    setIsSubmitting(false);
   }, [question?.id]);
 
   // Sort options defensively by `order`
@@ -34,19 +38,56 @@ export default function LessonQuestionsPage() {
     [question]
   );
 
-  // For now we don't submit answers to backend; just local state
+  // Submit mutation (calls POST /questions/{id}/submit)
+  const mutation = useMutation<SubmitResponse, Error, number | null>({
+    mutationFn: async (selectedId) => {
+      if (!question) throw new Error('No question loaded');
+      return questionApi.submitAnswer(question.id, selectedId);
+    },
+    onSuccess: (res) => {
+      // Show feedback
+      setIsCorrect(Boolean(res.is_correct));
+      setCorrectOptionId(res.correct_option_id ?? null);
+      setSubmitted(true);
+      // Do NOT auto-advance, user must click "Next"
+    },
+  });
+
   const onSelect = (id: number) => {
-    if (submitted) return;
+    // block selection while submitting or after submit
+    if (submitted || isSubmitting) return;
     setSelectedOptionId(id);
   };
 
-  // Local submit stub (no POST yet)
   const onSubmit = () => {
-    if (selectedOptionId == null) return;
-    // mark as submitted for UI feedback; backend  will replace later
-    setSubmitted(true);
-    setIsCorrect(null);
-    setCorrectOptionId(null);
+    if (isSubmitting || question == null) return;
+    setIsSubmitting(true);
+    mutation.mutate(selectedOptionId, {
+      onSettled: () => {
+        setIsSubmitting(false);
+      },
+    });
+  };
+
+  // Next button handler: fetch next unanswered question.
+  // If there are none, the query's `error` will be set (404) and the component shows "Lesson complete".
+  const onNext = async () => {
+    setIsSubmitting(true);
+    try {
+      const res = await refetch();
+      // If refetch returned data, query will update and useEffect will clear local UI.
+      // If refetch set an error (e.g. 404), component will render the Lesson complete UI.
+      // We don't need to manually clear UI here because useEffect([question?.id]) handles it.
+      // But in case refetch returns data in `res.data`, ensure local UI is reset now:
+      if (res.data) {
+        setSelectedOptionId(null);
+        setSubmitted(false);
+        setIsCorrect(null);
+        setCorrectOptionId(null);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Loading
@@ -58,7 +99,7 @@ export default function LessonQuestionsPage() {
     );
   }
 
-  // Handle API errors
+  // Handle API errors (including 404 = no questions left)
   if (error) {
     const status = (error as any)?.status;
     if (status === 404) {
@@ -120,6 +161,7 @@ export default function LessonQuestionsPage() {
                   const feedback =
                     submitted
                       ? {
+                          // Use backend-correct-id if available; otherwise fall back to local isCorrect for chosen option.
                           correct: correctOptionId != null ? opt.id === correctOptionId : isCorrect === true && chosen,
                           chosen,
                         }
@@ -131,7 +173,7 @@ export default function LessonQuestionsPage() {
                       index={idx}
                       option={opt}
                       selected={chosen}
-                      disabled={false}
+                      disabled={isSubmitting}
                       feedback={feedback}
                       onSelect={() => onSelect(opt.id)}
                     />
@@ -140,13 +182,46 @@ export default function LessonQuestionsPage() {
               </div>
 
               <div className="mt-6 flex items-center gap-3">
-                <button
-                  className={`btn btn-primary ${selectedOptionId == null ? 'btn-disabled' : ''}`}
-                  disabled={selectedOptionId == null || submitted}
-                  onClick={onSubmit}
-                >
-                  Submit
-                </button>
+                {/* Submit: only available before submit */}
+                {!submitted && (
+                  <button
+                    className={`btn btn-primary ${selectedOptionId == null ? 'btn-disabled' : ''}`}
+                    disabled={selectedOptionId == null || isSubmitting}
+                    onClick={onSubmit}
+                  >
+                    {isSubmitting ? 'Submitting...' : 'Submit'}
+                  </button>
+                )}
+
+                {/* After submitting, show Next (to load next unanswered question) */}
+                {submitted && (
+                  <button
+                    className="btn"
+                    onClick={onNext}
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? 'Loading...' : 'Next'}
+                  </button>
+                )}
+
+                {/* Feedback */}
+                {submitted && isCorrect && (
+                  <div className="alert alert-success shadow-sm">
+                    <div>
+                      <span className="font-medium">Correct!</span>
+                      <div className="text-sm">Good job — that's the correct answer.</div>
+                    </div>
+                  </div>
+                )}
+
+                {submitted && isCorrect === false && (
+                  <div className="alert alert-error shadow-sm">
+                    <div>
+                      <span className="font-medium">Incorrect</span>
+                      <div className="text-sm">Incorrect — review and press Next to continue.</div>
+                    </div>
+                  </div>
+                )}
               </div>
             </section>
           </div>
@@ -172,22 +247,35 @@ function OptionButton({
   onSelect: () => void;
   feedback?: { correct: boolean; chosen: boolean } | undefined;
 }) {
+  // base classes
   let classes = 'btn w-full text-left justify-start';
-  if (selected && !feedback) classes += ' btn-primary text-white';
-  if (disabled && !feedback) classes += ' opacity-70 cursor-not-allowed';
+
+  // Selected (no feedback): make it fully filled and match hover
+  if (selected && !feedback) {
+    classes += ' btn-primary text-white border-0 hover:bg-primary hover:text-white';
+  } else if (disabled && !feedback) {
+    classes += ' opacity-70 cursor-not-allowed';
+  }
+
+  // After submit: success / error / neutral states
   if (feedback) {
     if (feedback.correct) {
-      classes += ' btn-success text-white';
+      classes = 'btn w-full text-left justify-start btn-success text-white';
     } else if (feedback.chosen && !feedback.correct) {
-      classes += ' btn-error text-white';
+      classes = 'btn w-full text-left justify-start btn-error text-white';
     } else {
-      classes += ' btn-ghost';
+      classes = 'btn w-full text-left justify-start btn-ghost';
     }
-  } else {
+  } else if (!selected) {
+    // Unselected default (ghost) so hover shows blue
     classes += ' btn-ghost';
   }
 
   const letter = String.fromCharCode(65 + (index % 26));
+
+  // Ensure text color is white when the button is filled (selected or feedback)
+  const textColorClass =
+    selected || (feedback && (feedback.correct || feedback.chosen)) ? 'text-white' : 'text-base-content';
 
   return (
     <button
@@ -201,10 +289,14 @@ function OptionButton({
     >
       <div className="flex w-full items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className={`w-8 h-8 flex items-center justify-center rounded-md font-semibold ${selected ? 'bg-primary text-white' : 'bg-base-200 text-base-content/70'}`}>
+          <div
+            className={`w-8 h-8 flex items-center justify-center rounded-md font-semibold ${
+              selected ? 'bg-primary text-white' : 'bg-base-200 text-base-content/70'
+            }`}
+          >
             {letter}
           </div>
-          <div>{option.text}</div>
+          <div className={textColorClass}>{option.text}</div>
         </div>
 
         {feedback?.chosen && (

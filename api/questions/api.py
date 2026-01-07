@@ -50,22 +50,21 @@ def _serialize_question(
 @questions_router.get(
     "lesson/{lesson_id}/next",
     response=QuestionOut,
-    summary="Next question learner hasn't answered correctly",
+    summary="Next question learner hasn't answered (any attempt excluded)",
 )
 def get_next_unanswered(request: HttpRequest, lesson_id: int):
-    """Return the next not-correct question for a lesson."""
+    """Return the next question for a lesson that the learner hasn't attempted yet."""
     learner = _get_learner(request)
     lesson = get_object_or_404(Lesson, id=lesson_id)
 
-    answered_correct_ids = (
-        UserQuestionAttempt.objects.filter(
-            learner=learner, is_correct=True
-        ).values_list("question_id", flat=True)
+    attempted_ids = (
+        UserQuestionAttempt.objects.filter(learner=learner)
+        .values_list("question_id", flat=True)
     )
 
     q = (
         Question.objects.filter(lesson=lesson, is_active=True)
-        .exclude(pk__in=answered_correct_ids)
+        .exclude(pk__in=attempted_ids)
         .order_by("order")
         .prefetch_related("options")
         .first()
