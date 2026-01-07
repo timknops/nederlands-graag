@@ -1,5 +1,24 @@
 import React from 'react';
-import type { OptionButtonProps } from '~/types/question';
+import type { ApiOption } from '~/types/question';
+
+type OptionFeedback = {
+  correct: boolean;
+  chosen: boolean;
+};
+
+type OptionButtonProps = {
+  option: ApiOption;
+  index: number;
+  selected: boolean;
+  disabled?: boolean;
+  onSelect: () => void;
+  feedback?: OptionFeedback;
+};
+
+
+function cn(...parts: Array<string | false | null | undefined>) {
+  return parts.filter(Boolean).join(' ');
+}
 
 export default function OptionButton({
   option,
@@ -9,34 +28,31 @@ export default function OptionButton({
   onSelect,
   feedback,
 }: OptionButtonProps) {
-  // base classes
-  let classes = 'btn w-full text-left justify-start transition-colors duration-150';
+  const base = 'btn w-full text-left justify-start transition-colors duration-150';
 
-  // After submit: success / error / neutral states
-  if (feedback) {
-    if (feedback.correct) {
-      classes = 'btn w-full text-left justify-start btn-success text-white';
-    } else if (feedback.chosen && !feedback.correct) {
-      classes = 'btn w-full text-left justify-start btn-error text-white';
-    } else {
-      classes = 'btn w-full text-left justify-start btn-ghost';
-    }
-  } else {
-    // Not submitted yet
-    if (selected) {
-      // Selected (no feedback): make it fully filled and match hover
-      classes += ' btn-primary text-white border-0 hover:bg-primary hover:text-white';
-    } else if (disabled) {
-      classes += ' opacity-70 cursor-not-allowed';
-    } else {
-      // Unselected default: white background with border and slight shadow
-      classes += ' bg-base-100 border border-base-300 shadow-sm hover:bg-base-100/95';
-    }
-  }
+  // Determine state classes in a clear, non-nested way
+  const feedbackState = feedback
+    ? feedback.correct
+      ? 'btn-success text-white'
+      : feedback.chosen && !feedback.correct
+      ? 'btn-error text-white'
+      : 'btn-ghost'
+    : null;
+
+  const idleState = !feedback
+    ? selected
+      ? 'btn-primary text-white border-0 hover:bg-primary hover:text-white'
+      : disabled
+      ? 'opacity-70 cursor-not-allowed'
+      : 'bg-base-100 border border-base-300 shadow-sm hover:bg-base-100/95'
+    : null;
+
+  const classes = cn(base, feedbackState ?? idleState);
+
+  const letterBgClass = selected ? 'bg-white text-primary' : 'bg-base-100 text-base-content/80';
 
   const letter = String.fromCharCode(65 + (index % 26));
 
-  // Ensure text color is white when the button is filled (selected or feedback)
   const textColorClass =
     selected || (feedback && (feedback.correct || feedback.chosen)) ? 'text-white' : 'text-base-content';
 
@@ -53,9 +69,7 @@ export default function OptionButton({
       <div className="flex w-full items-center justify-between">
         <div className="flex items-center gap-3">
           <div
-            className={`w-8 h-8 flex items-center justify-center rounded-md font-semibold ${
-              selected ? 'bg-primary text-white' : 'bg-base-100 text-base-content/80'
-            }`}
+            className={`w-8 h-8 flex items-center justify-center rounded-md font-semibold ${letterBgClass}`}
           >
             {letter}
           </div>
