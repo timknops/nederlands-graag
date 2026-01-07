@@ -1,19 +1,6 @@
 import React, { useMemo } from 'react';
-import type { ApiQuestion } from '~/types/question';
+import type { QuestionCardProps } from '~/types/question';
 import OptionButton from './OptionButton';
-
-type Props = {
-  lessonId: string;
-  question: ApiQuestion;
-  selectedOptionId: number | null;
-  submitted: boolean;
-  isCorrect: boolean | null;
-  correctOptionId: number | null;
-  isSubmitting: boolean;
-  onSelect: (id: number) => void;
-  onSubmit: () => void;
-  onNext: () => void;
-};
 
 export default function QuestionCard({
   lessonId,
@@ -26,7 +13,7 @@ export default function QuestionCard({
   onSelect,
   onSubmit,
   onNext,
-}: Props) {
+}: QuestionCardProps) {
   const sortedOptions = useMemo(
     () => [...question.options].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
     [question]

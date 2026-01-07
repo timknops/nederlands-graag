@@ -1,6 +1,5 @@
 import React from 'react';
-
-type ApiOption = { id: number; text: string; order?: number };
+import type { OptionButtonProps } from '~/types/question';
 
 export default function OptionButton({
   option,
@@ -9,14 +8,7 @@ export default function OptionButton({
   disabled,
   onSelect,
   feedback,
-}: {
-  option: ApiOption;
-  index: number;
-  selected: boolean;
-  disabled?: boolean;
-  onSelect: () => void;
-  feedback?: { correct: boolean; chosen: boolean } | undefined;
-}) {
+}: OptionButtonProps) {
   // base classes
   let classes = 'btn w-full text-left justify-start';
 
