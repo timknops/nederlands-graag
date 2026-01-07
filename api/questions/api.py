@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404
 from ninja import Router
 from ninja.errors import HttpError
 from django.http import HttpRequest
+from django.db import IntegrityError
 
 from curriculum.models import Lesson
 from users.models import Learner
@@ -100,12 +101,16 @@ def submit_answer(
     correct_option_id = correct_opt.id if correct_opt else None
     is_correct = bool(selected_option and selected_option.is_correct)
 
-    attempt = UserQuestionAttempt.objects.create(
-        learner=learner,
-        question=question,
-        selected_option=selected_option,
-        is_correct=is_correct,
-    )
+    try:
+        attempt = UserQuestionAttempt.objects.create(
+            learner=learner,
+            question=question,
+            selected_option=selected_option,
+            is_correct=is_correct,
+        )
+    except IntegrityError:
+        # Another attempt for this learner/question already exists
+        raise HttpError(409, "Question already attempted")
 
     return SubmitAnswerOut(
         is_correct=is_correct,

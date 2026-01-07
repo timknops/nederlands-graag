@@ -78,4 +78,9 @@ class UserQuestionAttempt(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        indexes = [models.Index(fields=["learner", "question"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["learner", "question"],
+                name="unique_attempt_per_learner_question",
+            ),
+        ]
