@@ -50,7 +50,9 @@ class Command(BaseCommand):
         for lesson in lessons:
             if not getattr(lesson, "is_published", True):
                 continue
-            QuestionFactory(lesson=lesson)
+            # Create 2 questions per published lesson
+            for _ in range(2):
+                QuestionFactory(lesson=lesson)
 
         learners = self._create_learners()
         self._create_progress(learners, themes, lessons)
