@@ -42,7 +42,7 @@ export default function RegisterPage() {
 
   return (
     <>
-      <h1 className="card-title text-2xl">Register</h1>
+      <h1 className="card-title text-2xl">Sign up</h1>
 
       <div className="bg-base-200 rounded-box mt-4 w-full p-8">
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -118,7 +118,7 @@ export default function RegisterPage() {
           <div className="card-actions mt-4 justify-end">
             <button
               type="submit"
-              className="btn btn-sm btn-neutral"
+              className="btn btn-sm btn-primary"
               disabled={registerMutation.isPending || passwordMismatch}
             >
               {registerMutation.isPending && <span className="loading loading-spinner loading-sm"></span>}
@@ -127,11 +127,13 @@ export default function RegisterPage() {
           </div>
         </form>
 
+        <div className="divider py-4">OR</div>
+
         <GoogleAuthButton mode="signup" />
 
         <div className="mt-4 text-center text-xs">
           <p className="mt-6">Already have an account?</p>
-          <Link to="/login" className="link mt-1 inline-block text-xs">
+          <Link to="/login" className="link-primary link mt-1 inline-block text-xs">
             Login
           </Link>
         </div>

@@ -1,15 +1,15 @@
-type Props = {
+type GoogleAuthButtonProps = {
   mode?: 'login' | 'signup';
 };
 
-export function GoogleAuthButton({ mode = 'login' }: Props) {
+export function GoogleAuthButton({ mode = 'login' }: GoogleAuthButtonProps) {
   const apiBase = 'http://localhost:8000';
   const webBase = 'http://localhost:5713/curriculum';
 
   const googleUrl = `${apiBase}/api/v1/accounts/google/login/` + `?process=${mode}&next=${encodeURIComponent(webBase)}`;
   return (
     <div className="mt-4 text-center text-xs">
-      <a className="btn google" href={googleUrl}>
+      <a className="btn border-[#e5e5e5] bg-white text-black" href={googleUrl}>
         <svg aria-label="Google logo" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
           <g>
             <path d="m0 0H512V512H0" fill="#fff"></path>
