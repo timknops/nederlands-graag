@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import { LANGUAGE_LEVELS, type LanguageLevel, type LessonWithProgress } from '~/types/curriculum';
 
-// Get difficulty level relative to user's level
 function getDifficultyLevel(lessonLevel: LanguageLevel, userLevel: LanguageLevel) {
   const lessonIndex = LANGUAGE_LEVELS.indexOf(lessonLevel);
   const userIndex = LANGUAGE_LEVELS.indexOf(userLevel);
@@ -22,11 +21,20 @@ const accentColors = {
   advanced: 'bg-primary',
 };
 
+const badgeColors = {
+  easy: 'badge-ghost',
+  current: 'badge-info',
+  stretch: 'badge-warning',
+  challenging: 'badge-error',
+  advanced: 'badge-primary',
+};
+
 export { accentColors };
 
 export default function LessonCard({ lesson, userLevel }: { lesson: LessonWithProgress; userLevel: LanguageLevel }) {
   const difficulty = getDifficultyLevel(lesson.language_level, userLevel);
   const accentColor = accentColors[difficulty];
+  const badgeColor = badgeColors[difficulty];
   const lessonIndex = LANGUAGE_LEVELS.indexOf(lesson.language_level);
   const userIndex = LANGUAGE_LEVELS.indexOf(userLevel);
   const levelDiff = lessonIndex - userIndex;
@@ -68,21 +76,7 @@ export default function LessonCard({ lesson, userLevel }: { lesson: LessonWithPr
       <div className="flex flex-1 flex-col">
         <div className="card-body flex-1 justify-center p-4">
           <div className="flex items-center gap-1.5 text-xs">
-            <span
-              className={`badge badge-sm font-medium ${
-                isCurrentLevel
-                  ? 'badge-info'
-                  : isAboveUserLevel
-                    ? difficulty === 'stretch'
-                      ? 'badge-warning'
-                      : difficulty === 'challenging'
-                        ? 'badge-error'
-                        : 'badge-primary'
-                    : 'badge-ghost'
-              }`}
-            >
-              {lesson.language_level}
-            </span>
+            <span className={`badge badge-sm font-medium ${badgeColor}`}>{lesson.language_level}</span>
             {isCurrentLevel && (
               <span className="badge badge-info badge-outline badge-sm gap-1 font-medium">
                 <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">

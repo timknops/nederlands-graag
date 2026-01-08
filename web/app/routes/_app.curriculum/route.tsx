@@ -8,7 +8,6 @@ import FilterBadge from '~/components/FilterBadge';
 import ThemeCard from './ThemeCard';
 import FilterButton from './FilterButton';
 import SearchBar from './SearchBar';
-import SearchResultCard from './SearchResultCard';
 
 const CARD_MIN_WIDTH = 300;
 const CARD_GAP = 16; // gap-4
@@ -100,10 +99,11 @@ export default function Curriculum() {
 
   // Search mode query
   const searchQueryResult = useInfiniteQuery({
-    queryKey: ['curriculum-search', searchQuery, hideCompleted],
+    queryKey: ['curriculum-search', searchQuery, sortOption, hideCompleted],
     queryFn: ({ pageParam = 0 }) =>
-      curriculumApi.searchLessons({
+      curriculumApi.searchThemes({
         query: searchQuery,
+        sort: sortOption,
         hideCompleted,
         limit: SEARCH_PAGE_SIZE,
         offset: pageParam,
@@ -139,8 +139,16 @@ export default function Curriculum() {
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   const themes = browseQuery.data?.pages.flatMap((page) => page.items) ?? [];
-  const searchResults = searchQueryResult.data?.pages.flatMap((page) => page.items) ?? [];
+  const searchThemes = searchQueryResult.data?.pages.flatMap((page) => page.items) ?? [];
   const searchResultCount = searchQueryResult.data?.pages[0]?.count ?? 0;
+
+  // Prevent layout shift when scrollbar appears/disappears
+  useEffect(() => {
+    document.documentElement.style.scrollbarGutter = 'stable';
+    return () => {
+      document.documentElement.style.scrollbarGutter = '';
+    };
+  }, []);
 
   return (
     <main className="flex flex-col">
@@ -172,38 +180,22 @@ export default function Curriculum() {
 
       {isLoading && (
         <div className="w-full">
-          {isSearchMode ? (
-            <div className="flex flex-col gap-4">
-              {[...Array(6)].map((_, i) => (
-                <div key={i} className="bg-base-200 rounded-box flex overflow-hidden">
-                  <div className="skeleton h-32 w-40 shrink-0 animate-pulse rounded-none sm:w-48" />
-                  <div className="flex flex-1 flex-col justify-center gap-2 p-4">
-                    <div className="skeleton h-3 w-20" />
-                    <div className="skeleton h-4 w-3/4" />
-                    <div className="skeleton h-3 w-full" />
-                    <div className="skeleton mt-1 h-5 w-12" />
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
+            {[...Array(pageSize)].map((_, i) => (
+              <div key={i} className="bg-base-200 rounded-box overflow-hidden">
+                <div className="skeleton h-40 w-full animate-pulse rounded-none" />
+                <div className="flex flex-col gap-3 p-4">
+                  <div className="skeleton h-5 w-3/4" />
+                  <div className="skeleton h-3 w-full" />
+                  <div className="skeleton h-3 w-2/3" />
+                  <div className="flex justify-between pt-2">
+                    <div className="skeleton h-4 w-20" />
+                    <div className="skeleton h-5 w-12" />
                   </div>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
-              {[...Array(pageSize)].map((_, i) => (
-                <div key={i} className="bg-base-200 rounded-box overflow-hidden">
-                  <div className="skeleton h-40 w-full animate-pulse rounded-none" />
-                  <div className="flex flex-col gap-3 p-4">
-                    <div className="skeleton h-5 w-3/4" />
-                    <div className="skeleton h-3 w-full" />
-                    <div className="skeleton h-3 w-2/3" />
-                    <div className="flex justify-between pt-2">
-                      <div className="skeleton h-4 w-20" />
-                      <div className="skeleton h-5 w-12" />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -221,21 +213,39 @@ export default function Curriculum() {
       {/* Search Results */}
       {isSearchMode && !isLoading && !error && (
         <section className="w-full">
-          <p className="text-base-content/60 pb-6 text-sm">
-            {searchResultCount === 0 ? (
-              'No lessons found'
-            ) : (
-              <>
-                Found <span className="font-semibold">{searchResultCount}</span> lesson
+          {searchResultCount === 0 ? (
+            <div className="flex flex-col items-center justify-center py-20">
+              <div className="bg-base-200 mb-4 flex h-16 w-16 items-center justify-center rounded-full">
+                <svg
+                  className="text-base-content/40 h-8 w-8"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={1.5}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                  />
+                </svg>
+              </div>
+              <h3 className="text-lg font-medium">No themes found</h3>
+              <p className="text-base-content/60 mt-1">Try a different search term</p>
+            </div>
+          ) : (
+            <>
+              <p className="text-base-content/60 pb-6 text-sm">
+                Found <span className="font-semibold">{searchResultCount}</span> theme
                 {searchResultCount === 1 ? '' : 's'}
-              </>
-            )}
-          </p>
-          <div className="flex flex-col gap-4">
-            {searchResults.map((lesson) => (
-              <SearchResultCard key={lesson.id} lesson={lesson} />
-            ))}
-          </div>
+              </p>
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
+                {searchThemes.map((theme) => (
+                  <ThemeCard key={theme.id} theme={theme} />
+                ))}
+              </div>
+            </>
+          )}
         </section>
       )}
 

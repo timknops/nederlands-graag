@@ -3,6 +3,7 @@ import { useParams } from 'react-router';
 import { curriculumApi } from '~/api/curriculum';
 import { getCurrentUser } from '~/api/user';
 import type { RouteHandle } from '~/components/AppShell';
+import ErrorState from '~/components/ErrorState';
 import LessonCard, { accentColors } from './LessonCard';
 
 export const handle: RouteHandle = {
@@ -19,7 +20,6 @@ export default function Theme() {
   });
 
   const userLevel = me?.language_level ?? 'A0';
-  console.log(userLevel);
 
   const {
     data: theme,
@@ -48,19 +48,11 @@ export default function Theme() {
   }
 
   if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center p-8">
-        <div className="text-error text-lg">Error loading theme.</div>
-      </div>
-    );
+    return <ErrorState title="Error loading theme" message="We couldn't load this theme. Please try again." />;
   }
 
   if (!theme) {
-    return (
-      <div className="flex flex-col items-center justify-center p-8">
-        <div className="text-base-content/50 text-lg">Theme not found.</div>
-      </div>
-    );
+    return <ErrorState title="Theme not found" message="This theme doesn't exist or may have been removed." />;
   }
 
   return (

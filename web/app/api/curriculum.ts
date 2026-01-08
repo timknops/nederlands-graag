@@ -1,5 +1,5 @@
 import { apiFetch } from '~/lib/api';
-import type { Lessons, SearchResponse, Themes, ThemeSortOption } from '~/types/curriculum';
+import type { Lessons, Themes, ThemeSortOption } from '~/types/curriculum';
 
 export interface ThemeFilters {
   sort?: ThemeSortOption;
@@ -10,6 +10,7 @@ export interface ThemeFilters {
 
 export interface SearchFilters {
   query: string;
+  sort?: ThemeSortOption;
   hideCompleted?: boolean;
   limit?: number;
   offset?: number;
@@ -27,14 +28,15 @@ export const curriculumApi = {
     return apiFetch<Themes>(`/curriculum${query ? `?${query}` : ''}`);
   },
 
-  searchLessons: (filters: SearchFilters) => {
+  searchThemes: (filters: SearchFilters) => {
     const params = new URLSearchParams();
     params.set('q', filters.query);
+    if (filters.sort) params.set('sort', filters.sort);
     if (filters.hideCompleted) params.set('hide_completed', 'true');
     if (filters.limit) params.set('limit', String(filters.limit));
     if (filters.offset) params.set('offset', String(filters.offset));
 
-    return apiFetch<SearchResponse>(`/curriculum/lessons/search?${params.toString()}`);
+    return apiFetch<Themes>(`/curriculum/themes/search?${params.toString()}`);
   },
 
   getLessonsInTheme: (themeId: string) => {
