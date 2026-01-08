@@ -154,7 +154,8 @@ def get_theme_lessons(request: HttpRequest, theme_id: int) -> QuerySet[Lesson]:
 )
 def get_lesson_detail(request: HttpRequest, lesson_id: int) -> Lesson:
     # TODO: Should come from auth
-    learner = Learner.objects.first()
+    # learner = Learner.objects.first()
+    learner = request.user.learner if request.user.is_authenticated else None
 
     lesson_qs = (
         Lesson.objects.filter(is_published=True)

@@ -27,7 +27,12 @@ function LessonOverviewSkeleton() {
         <div className="flex flex-col p-2">
           <div className="">
             <div className="skeleton skeleton-text mb-2 text-3xl font-bold">Fetching Theme Title</div>
-            <div className="skeleton skeleton-text text-2xl font-semibold">Fetching Lesson Title</div>
+            <div className="flex">
+              <div className="skeleton skeleton-text text-2xl font-semibold">Fetching Lesson Title</div>
+              <div className="skeleton card-actions ml-auto items-center">
+                <span className="skeleton skeleton-text badge badge-outline badge-sm">Language level: Fetching</span>
+              </div>
+            </div>
           </div>
           <div className="mt-4 flex min-h-100 flex-row">
             <div className="skeleton skeleton-text mr-[min(3rem)] whitespace-pre-wrap">
@@ -80,7 +85,12 @@ export default function LessonOverview() {
           <div className="flex flex-col p-2">
             <div>
               <div className="mb-2 text-3xl font-bold">{lesson.theme.title}</div>
-              <div className="text-2xl font-semibold">{lesson.title}</div>
+              <div className="flex">
+                <div className="text-2xl font-semibold">{lesson.title}</div>
+                <div className="card-actions ml-auto items-center">
+                  <span className="badge badge-outline badge-sm">Language level: {lesson.language_level}</span>
+                </div>
+              </div>
             </div>
             <div className="mt-4 flex min-h-100 flex-row">
               <div className="mr-[min(3rem)] whitespace-pre-wrap">{lesson.description}</div>
@@ -91,7 +101,7 @@ export default function LessonOverview() {
               />
             </div>
             <Link
-              to={`/curriculum/lessons/${lesson.id}/exercises`}
+              to={`/curriculum/lessons/${lesson.id}/questions`}
               className="btn btn-lg w-fit bg-gray-300 p-3 text-3xl font-semibold"
             >
               {lesson.progress <= 0 ? 'Start' : 'Continue'}
