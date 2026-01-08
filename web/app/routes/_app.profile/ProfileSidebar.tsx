@@ -1,7 +1,8 @@
 import React from 'react';
 
 import type { ProfileTab, UserProfile } from '~/types/profile';
-import { ChevronRightIcon } from './icons';
+import { ChevronRightIcon } from './Icons';
+import { useTheme } from '~/hooks/useTheme';
 
 type Props = {
   profile: UserProfile;
@@ -20,6 +21,8 @@ const ProfileSidebar: React.FC<Props> = ({
   notificationsMuted,
   onToggleNotifications,
 }) => {
+  const { isLight, setTheme } = useTheme();
+
   return (
     <aside className="card bg-base-100 shadow-md">
       <div className="card-body">
@@ -57,6 +60,20 @@ const ProfileSidebar: React.FC<Props> = ({
             <span>Profile progress</span>
             <ChevronRightIcon className="h-4 w-4" />
           </button>
+        </div>
+
+        {/* theme row */}
+        <div className="mt-4 flex items-center justify-between text-sm">
+          <span>Theme</span>
+          <label className="label cursor-pointer gap-2">
+            <span className="label-text text-xs opacity-70">{isLight ? 'Light' : 'Dark'}</span>
+            <input
+              type="checkbox"
+              className="toggle toggle-sm"
+              checked={!isLight}
+              onChange={(e) => setTheme(e.target.checked ? 'dark' : 'light')}
+            />
+          </label>
         </div>
 
         {/* notification row */}
