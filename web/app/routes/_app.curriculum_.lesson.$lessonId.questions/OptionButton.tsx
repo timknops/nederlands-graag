@@ -1,4 +1,3 @@
-import React from 'react';
 import type { ApiOption } from '~/types/question';
 
 type OptionFeedback = {
@@ -15,19 +14,11 @@ type OptionButtonProps = {
   feedback?: OptionFeedback;
 };
 
-
 function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(' ');
 }
 
-export default function OptionButton({
-  option,
-  index,
-  selected,
-  disabled,
-  onSelect,
-  feedback,
-}: OptionButtonProps) {
+export default function OptionButton({ option, index, selected, disabled, onSelect, feedback }: OptionButtonProps) {
   const base = 'btn w-full text-left justify-start transition-colors duration-150';
 
   // Determine state classes in a clear, non-nested way
@@ -35,16 +26,16 @@ export default function OptionButton({
     ? feedback.correct
       ? 'btn-success text-white'
       : feedback.chosen && !feedback.correct
-      ? 'btn-error text-white'
-      : 'btn-ghost'
+        ? 'btn-error text-white'
+        : 'btn-ghost'
     : null;
 
   const idleState = !feedback
     ? selected
       ? 'btn-primary text-white border-0 hover:bg-primary hover:text-white'
       : disabled
-      ? 'opacity-70 cursor-not-allowed'
-      : 'bg-base-100 border border-base-300 shadow-sm hover:bg-base-100/95'
+        ? 'opacity-70 cursor-not-allowed'
+        : 'bg-base-100 border border-base-300 shadow-sm hover:bg-base-100/95'
     : null;
 
   const classes = cn(base, feedbackState ?? idleState);
@@ -68,9 +59,7 @@ export default function OptionButton({
     >
       <div className="flex w-full items-center justify-between">
         <div className="flex items-center gap-3">
-          <div
-            className={`w-8 h-8 flex items-center justify-center rounded-md font-semibold ${letterBgClass}`}
-          >
+          <div className={`flex h-8 w-8 items-center justify-center rounded-md font-semibold ${letterBgClass}`}>
             {letter}
           </div>
           <div className={textColorClass}>{option.text}</div>
@@ -79,11 +68,11 @@ export default function OptionButton({
         {feedback?.chosen && (
           <div className="ml-2">
             {feedback.correct ? (
-              <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg className="h-6 w-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             ) : (
-              <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg className="h-6 w-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
             )}

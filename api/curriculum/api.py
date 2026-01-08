@@ -20,8 +20,7 @@ from .models import (
     LessonProgress,
     Theme,
     ThemeProgress,
-    )
-
+)
 from .schemas import (
     LessonOut,
     LessonSearchOut,

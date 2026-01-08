@@ -1,10 +1,10 @@
-from typing import List, Optional
 from datetime import datetime
+from typing import List, Optional
 
 from ninja import Schema
 from ninja.orm import ModelSchema
 
-from .models import Question, AnswerOption
+from .models import AnswerOption, Question
 
 
 class AnswerOptionOut(ModelSchema):

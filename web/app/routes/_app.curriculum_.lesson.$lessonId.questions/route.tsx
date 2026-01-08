@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { questionApi } from '~/api/question';
 import type { ApiQuestion, SubmitResponse } from '~/types/question';
 import QuestionCard from './QuestionCard';
+
+type MaybeHttpError = { status?: number };
 
 export default function LessonQuestionsPage() {
   const { lessonId } = useParams<{ lessonId: string }>();
@@ -14,10 +16,13 @@ export default function LessonQuestionsPage() {
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [correctOptionId, setCorrectOptionId] = useState<number | null>(null);
 
-  const { data: question, isLoading, error, refetch, isFetching } = useQuery<
-    ApiQuestion,
-    Error
-  >({
+  const {
+    data: question,
+    isLoading,
+    error,
+    refetch,
+    isFetching,
+  } = useQuery<ApiQuestion, Error>({
     queryKey: ['questions', 'next', lessonId],
     queryFn: async () => questionApi.getNext(lessonId!),
     enabled: !!lessonId,
@@ -36,10 +41,8 @@ export default function LessonQuestionsPage() {
     },
   });
 
-
   const mutationIsActive = ['loading', 'pending'].includes(String(mutation.status));
-  const isSubmitting =
-    mutationIsActive || (mutation as any).isPending || (mutation as any).isLoading || isFetching;
+  const isSubmitting = mutationIsActive || isFetching;
 
   const onSelect = (id: number) => {
     if (submitted || isSubmitting) return;
@@ -63,17 +66,17 @@ export default function LessonQuestionsPage() {
 
   if (isLoading || isFetching) {
     return (
-      <div className="bg-base-100 min-h-screen flex items-center justify-center p-8">
+      <div className="bg-base-100 flex min-h-screen items-center justify-center p-8">
         <span className="loading loading-spinner loading-lg" />
       </div>
     );
   }
 
   if (error) {
-    const status = (error as any)?.status;
+    const status = (error as unknown as MaybeHttpError).status;
     if (status === 404) {
       return (
-        <div className="bg-base-100 min-h-screen flex items-start justify-center p-8">
+        <div className="bg-base-100 flex min-h-screen items-start justify-center p-8">
           <div className="w-full max-w-3xl">
             <div className="card bg-base-300 shadow-md">
               <div className="card-body p-8">
@@ -81,10 +84,7 @@ export default function LessonQuestionsPage() {
                 <p className="text-base-content/70 mt-2">There are no more questions for this lesson.</p>
 
                 <div className="mt-4">
-                  <button
-                    className="btn btn-primary"
-                    onClick={() => navigate('/curriculum')}
-                  >
+                  <button className="btn btn-primary" onClick={() => navigate('/curriculum')}>
                     Back to curriculum
                   </button>
                 </div>
@@ -96,7 +96,7 @@ export default function LessonQuestionsPage() {
     }
 
     return (
-      <div className="bg-base-100 min-h-screen flex items-center justify-center p-8">
+      <div className="bg-base-100 flex min-h-screen items-center justify-center p-8">
         <div className="w-full max-w-3xl">
           <div className="card bg-base-200 shadow-md">
             <div className="card-body p-8">
@@ -118,7 +118,7 @@ export default function LessonQuestionsPage() {
 
   // Page wrapper only in the route (not in the card)
   return (
-    <div className="bg-base-100 min-h-screen flex items-start justify-center p-8">
+    <div className="bg-base-100 flex min-h-screen items-start justify-center p-8">
       <QuestionCard
         lessonId={lessonId!}
         question={question}

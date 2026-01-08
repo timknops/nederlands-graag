@@ -15,10 +15,10 @@ from curriculum.models import (
     ThemeProgressSnapshot,
 )
 from django.core.management.base import BaseCommand
-from users.factories import AdminFactory, LearnerFactory, PermissionFactory
-from users.models import Learner, User
 from questions.factories import QuestionFactory
 from questions.models import AnswerOption, Question, UserQuestionAttempt
+from users.factories import AdminFactory, LearnerFactory, PermissionFactory
+from users.models import Learner, User
 
 NUM_THEMES = 10
 NUM_UNPUBLISHED_THEMES = 2

@@ -2,12 +2,12 @@ import random
 from typing import Optional
 
 import factory
+from curriculum.factories import LessonFactory
+from django.db.models import Max
 from factory.django import DjangoModelFactory
 from faker import Faker
-from django.db.models import Max
 
-from curriculum.factories import LessonFactory
-from .models import Question, AnswerOption
+from .models import AnswerOption, Question
 
 fake = Faker()
 
@@ -19,6 +19,7 @@ class QuestionFactory(DjangoModelFactory):
       QuestionFactory(lesson=some_lesson)
     If no `lesson` is provided a `Lesson` is created via `LessonFactory`.
     """
+
     class Meta:
         model = Question
 

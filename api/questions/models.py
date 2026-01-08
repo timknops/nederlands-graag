@@ -3,6 +3,7 @@ from django.db import models
 
 class Question(models.Model):
     """Parent model for different question kinds."""
+
     class Kind(models.TextChoices):
         MCQ = "mcq", "Multiple choice"
 
@@ -33,6 +34,7 @@ class Question(models.Model):
 
 class AnswerOption(models.Model):
     """Options used by MCQ questions."""
+
     question = models.ForeignKey(
         Question, on_delete=models.CASCADE, related_name="options"
     )
@@ -56,6 +58,7 @@ class AnswerOption(models.Model):
 
 class UserQuestionAttempt(models.Model):
     """Records learner attempts."""
+
     learner = models.ForeignKey(
         "users.Learner",
         on_delete=models.CASCADE,

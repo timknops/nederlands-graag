@@ -21,8 +21,8 @@ from django.contrib import admin
 from django.urls import include, path
 from ninja import NinjaAPI
 from ninja.security import django_auth
-from users.api import auth_router, profile_router, users_router
 from questions.api import questions_router
+from users.api import auth_router, profile_router, users_router
 
 api = NinjaAPI(auth=django_auth)
 

@@ -6,17 +6,20 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('questions', '0001_initial'),
-        ('users', '0004_merge_0003_learner_learning_goals_0003_learner_level'),
+        ("questions", "0001_initial"),
+        ("users", "0004_merge_0003_learner_learning_goals_0003_learner_level"),
     ]
 
     operations = [
         migrations.RemoveIndex(
-            model_name='userquestionattempt',
-            name='questions_u_learner_b1b295_idx',
+            model_name="userquestionattempt",
+            name="questions_u_learner_b1b295_idx",
         ),
         migrations.AddConstraint(
-            model_name='userquestionattempt',
-            constraint=models.UniqueConstraint(fields=('learner', 'question'), name='unique_attempt_per_learner_question'),
+            model_name="userquestionattempt",
+            constraint=models.UniqueConstraint(
+                fields=("learner", "question"),
+                name="unique_attempt_per_learner_question",
+            ),
         ),
     ]

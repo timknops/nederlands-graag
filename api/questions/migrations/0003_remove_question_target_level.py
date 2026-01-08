@@ -6,12 +6,15 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('questions', '0002_remove_userquestionattempt_questions_u_learner_b1b295_idx_and_more'),
+        (
+            "questions",
+            "0002_remove_userquestionattempt_questions_u_learner_b1b295_idx_and_more",
+        ),
     ]
 
     operations = [
         migrations.RemoveField(
-            model_name='question',
-            name='target_level',
+            model_name="question",
+            name="target_level",
         ),
     ]

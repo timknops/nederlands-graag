@@ -1,15 +1,15 @@
-from typing import List
+from typing import List, cast
 
+from curriculum.models import Lesson
+from django.db import IntegrityError
+from django.db.models import QuerySet
+from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
 from ninja import Router
 from ninja.errors import HttpError
-from django.http import HttpRequest
-from django.db import IntegrityError
-
-from curriculum.models import Lesson
 from users.models import Learner
 
-from .models import Question, AnswerOption, UserQuestionAttempt
+from .models import AnswerOption, Question, UserQuestionAttempt
 from .schemas import QuestionOut, SubmitAnswerIn, SubmitAnswerOut
 
 questions_router = Router(tags=["questions"])
@@ -22,7 +22,7 @@ def _get_learner(request: HttpRequest) -> Learner:
         raise HttpError(401, "Authentication required")
 
     try:
-        learner = user.learner
+        learner = cast(Learner, user.learner)
     except AttributeError:
         raise HttpError(401, "Authentication required")
     except Learner.DoesNotExist:
@@ -36,15 +36,17 @@ def _get_learner(request: HttpRequest) -> Learner:
     response=QuestionOut,
     summary="Next question learner hasn't answered (any attempt excluded)",
 )
-def get_next_unanswered(request: HttpRequest, lesson_id: int):
+def get_next_unanswered(
+    request: HttpRequest,
+    lesson_id: int,
+) -> Question:
     """Return the next question that has not been answered yet."""
     learner = _get_learner(request)
     lesson = get_object_or_404(Lesson, id=lesson_id)
 
-    attempted_ids = (
-        UserQuestionAttempt.objects.filter(learner=learner)
-        .values_list("question_id", flat=True)
-    )
+    attempted_ids = UserQuestionAttempt.objects.filter(
+        learner=learner
+    ).values_list("question_id", flat=True)
 
     q = (
         Question.objects.filter(lesson=lesson, is_active=True)
@@ -63,7 +65,10 @@ def get_next_unanswered(request: HttpRequest, lesson_id: int):
     response=List[QuestionOut],
     summary="List all questions for a lesson",
 )
-def list_lesson_questions(request: HttpRequest, lesson_id: int):
+def list_lesson_questions(
+    request: HttpRequest,
+    lesson_id: int,
+) -> QuerySet[Question]:
     """List all questions in a lesson, ordered, with options included."""
     _get_learner(request)  # auth check
     lesson = get_object_or_404(Lesson, id=lesson_id)

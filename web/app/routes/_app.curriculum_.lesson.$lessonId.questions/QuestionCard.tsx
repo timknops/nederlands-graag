@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import type { ApiQuestion } from '~/types/question';
 import OptionButton from './OptionButton';
 
@@ -43,16 +43,12 @@ export default function QuestionCard({
             <div className="grid gap-3">
               {sortedOptions.map((opt, idx) => {
                 const chosen = selectedOptionId === opt.id;
-                const feedback =
-                  submitted
-                    ? {
-                        correct:
-                          correctOptionId != null
-                            ? opt.id === correctOptionId
-                            : isCorrect === true && chosen,
-                        chosen,
-                      }
-                    : undefined;
+                const feedback = submitted
+                  ? {
+                      correct: correctOptionId != null ? opt.id === correctOptionId : isCorrect === true && chosen,
+                      chosen,
+                    }
+                  : undefined;
 
                 return (
                   <OptionButton
@@ -89,7 +85,7 @@ export default function QuestionCard({
                 <div className="alert alert-success shadow-sm">
                   <div>
                     <span className="font-medium">Correct!</span>
-                    <div className="text-sm">Good job — that's the correct answer.</div>
+                    <div className="text-sm">Good job — that is the correct answer.</div>
                   </div>
                 </div>
               )}
@@ -106,6 +102,6 @@ export default function QuestionCard({
           </section>
         </div>
       </div>
-  </div>
+    </div>
   );
 }

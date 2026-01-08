@@ -1,3 +1,4 @@
+# type: ignore
 from django.contrib import admin
 
 from .models import AnswerOption, Question, UserQuestionAttempt
@@ -27,6 +28,7 @@ class QuestionAdmin(admin.ModelAdmin):
 
     def short_text(self, obj):
         return obj.text[:80]
+
     short_text.short_description = "text"
 
 
