@@ -194,10 +194,12 @@ def me(request: HttpRequest) -> UserOut:
     elif request.user.is_staff or request.user.is_superuser:
         raise HttpError(403, "Admins cannot use the learner app.")
     email = getattr(request.user, "email", "")
+    learner = Learner.objects.filter(user=request.user).first()
     return UserOut(
         id=request.user.id,
         username=request.user.get_username(),
         email=str(email),
+        language_level=learner.language_level if learner else None,
     )
 
 

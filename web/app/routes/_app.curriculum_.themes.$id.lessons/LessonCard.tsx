@@ -14,7 +14,6 @@ function getDifficultyLevel(lessonLevel: LanguageLevel, userLevel: LanguageLevel
   return 'advanced';
 }
 
-// Gradient accent colors - vertical strip on left
 const accentColors = {
   easy: 'bg-base-300',
   current: 'bg-info',

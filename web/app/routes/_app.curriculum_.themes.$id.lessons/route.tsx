@@ -1,19 +1,25 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import { curriculumApi } from '~/api/curriculum';
+import { getCurrentUser } from '~/api/user';
 import type { RouteHandle } from '~/components/AppShell';
-import type { LanguageLevel } from '~/types/curriculum';
 import LessonCard, { accentColors } from './LessonCard';
 
 export const handle: RouteHandle = {
   title: 'Lessons',
 };
 
-// Hardcoded user level for now
-const USER_LEVEL: LanguageLevel = 'B2';
-
 export default function Theme() {
   const { id } = useParams();
+
+  const { data: me } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: getCurrentUser,
+    retry: false,
+  });
+
+  const userLevel = me?.language_level ?? 'A0';
+  console.log(userLevel);
 
   const {
     data: theme,
@@ -27,7 +33,7 @@ export default function Theme() {
 
   if (isLoading) {
     return (
-      <main className="flex flex-col gap-8 p-4 md:p-8">
+      <div className="flex flex-col gap-8 p-4 md:p-8">
         <div className="flex flex-col gap-4">
           <div className="skeleton h-8 w-64" />
           <div className="skeleton h-4 w-96" />
@@ -37,28 +43,28 @@ export default function Theme() {
             <div key={i} className="skeleton h-32 rounded-xl" />
           ))}
         </div>
-      </main>
+      </div>
     );
   }
 
   if (error) {
     return (
-      <main className="flex flex-col items-center justify-center p-8">
+      <div className="flex flex-col items-center justify-center p-8">
         <div className="text-error text-lg">Error loading theme.</div>
-      </main>
+      </div>
     );
   }
 
   if (!theme) {
     return (
-      <main className="flex flex-col items-center justify-center p-8">
+      <div className="flex flex-col items-center justify-center p-8">
         <div className="text-base-content/50 text-lg">Theme not found.</div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <section>
         <h1 className="mb-2 text-3xl font-bold">{theme.title}</h1>
         <p className="text-base-content/70 max-w-2xl">{theme.description}</p>
@@ -84,13 +90,13 @@ export default function Theme() {
 
       <section className="flex flex-col gap-4">
         {theme.lessons.map((lesson) => (
-          <LessonCard key={lesson.id} lesson={lesson} userLevel={USER_LEVEL} />
+          <LessonCard key={lesson.id} lesson={lesson} userLevel={userLevel} />
         ))}
       </section>
 
       {theme.lessons.length === 0 && (
         <div className="text-base-content/50 py-12 text-center">No lessons available in this theme yet.</div>
       )}
-    </main>
+    </div>
   );
 }

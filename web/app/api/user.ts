@@ -1,4 +1,5 @@
 import { apiFetch } from '../lib/api';
+import type { Me } from '~/types/user';
 
 export async function registerUser(username: string, email: string, password: string, confirmPassword: string) {
   return apiFetch<{ detail: string; username?: string }>('/auth/signup', {
@@ -15,7 +16,7 @@ export async function loginUser(username: string, password: string) {
 }
 
 export async function getCurrentUser() {
-  return apiFetch<{ username: string; email?: string }>('/auth/me', {
+  return apiFetch<Me>('/auth/me', {
     method: 'GET',
   });
 }
