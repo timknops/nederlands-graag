@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from 'react';
 
-import type { UserProfile } from '~/types/profile';
-import type { ProfileEditableField, ProfileEditableValue } from './route'; // <-- pas aan als jouw file anders heet
-
+import type { ProfileEditableField, ProfileEditableValue, UserProfile } from '~/types/profile';
 type Option = { value: string; label: string };
 
 type Props = {

@@ -34,3 +34,16 @@ export type ProfileUpdatePayload = {
   learning_goals: string[];
   language_level: LanguageLevel;
 };
+
+export type ProfileEditableField =
+  | 'username'
+  | 'email'
+  | 'first_name'
+  | 'last_name'
+  | 'native_language'
+  | 'language_level'
+  | 'learning_goals';
+
+export type ProfileEditableValue = string | string[];
+
+export type CurrentUser = { username: string; email?: string } | null;

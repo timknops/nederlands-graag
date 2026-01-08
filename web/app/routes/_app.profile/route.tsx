@@ -1,7 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { ProfileTab, ProfileUpdatePayload, UserProfile } from '~/types/profile';
+import type {
+  CurrentUser,
+  ProfileEditableField,
+  ProfileEditableValue,
+  ProfileTab,
+  ProfileUpdatePayload,
+  UserProfile,
+} from '~/types/profile';
 import { LANGUAGE_LEVELS } from '~/types/curriculum';
 
 import ProfileSidebar from './ProfileSidebar';
@@ -18,19 +25,6 @@ const LANGUAGE_OPTIONS = [
 ];
 
 const LEVEL_OPTIONS = LANGUAGE_LEVELS.map((value) => ({ value, label: value }));
-
-type CurrentUser = { username: string; email?: string } | null;
-
-export type ProfileEditableField =
-  | 'username'
-  | 'email'
-  | 'first_name'
-  | 'last_name'
-  | 'native_language'
-  | 'language_level'
-  | 'learning_goals';
-
-export type ProfileEditableValue = string | string[];
 
 const ProfilePage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -105,6 +99,7 @@ const ProfilePage: React.FC = () => {
       setForm(updated);
       queryClient.setQueryData(['profile', 'me'], updated);
 
+      // keep /auth/me cache in sync
       queryClient.setQueryData<CurrentUser>(['currentUser'], (prev) =>
         prev ? { ...prev, username: updated.username, email: updated.email } : prev
       );
@@ -114,9 +109,10 @@ const ProfilePage: React.FC = () => {
   const updateField = (field: ProfileEditableField, value: ProfileEditableValue) => {
     if (!form) return;
 
-    const updated: UserProfile = { ...form, [field]: value };
+    const updated: UserProfile = { ...form, [field]: value } as UserProfile;
     setForm(updated);
 
+    // only validate string fields
     if (typeof value !== 'string') return;
 
     let errorMsg = '';
@@ -167,7 +163,7 @@ const ProfilePage: React.FC = () => {
   const completedLessons = useMemo(() => profile?.lesson_progress.filter((lp) => lp.completed) ?? [], [profile]);
 
   const initials =
-    profile?.username
+    form?.username
       ?.split(/[\s._-]+/)
       .filter(Boolean)
       .slice(0, 2)
@@ -203,7 +199,7 @@ const ProfilePage: React.FC = () => {
     <div className="bg-base-200 flex min-h-screen justify-center p-8">
       <div className="grid w-full max-w-6xl grid-cols-1 gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
         <ProfileSidebar
-          profile={profile}
+          profile={form}
           initials={initials}
           activeTab={activeTab}
           onTabChange={setActiveTab}

@@ -135,22 +135,23 @@ def update_my_profile(
     request: HttpRequest,
     payload: UserProfileIn,
 ) -> UserProfileOut:
-    user = _require_learner_user(request)
-    learner = _get_learner_with_progress_by_user(user)
+    auth_user = _require_learner_user(request)
+    learner = _get_learner_with_progress_by_user(auth_user)
 
-    # Payload is already validated by the schema (field validators)
+    user: User = learner.user
+
     user.username = payload.username
     user.email = payload.email
     user.first_name = payload.first_name
     user.last_name = payload.last_name
     user.native_language = payload.native_language
-    learner.learning_goals = payload.learning_goals
+
     learner.language_level = payload.language_level
+    learner.learning_goals = payload.learning_goals
 
     with transaction.atomic():
         user.save()
         learner.save()
-
     return _to_profile_schema(learner)
 
 
