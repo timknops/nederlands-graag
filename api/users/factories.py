@@ -8,6 +8,7 @@ class UserFactory(DjangoModelFactory):
         model = User
 
     username = factory.Sequence(lambda n: f"user{n}")
+    password = factory.PostGenerationMethodCall("set_password", "password")
     email = factory.LazyAttribute(lambda obj: f"{obj.username}@example.com")
     role = User.UserRole.LEARNER
 

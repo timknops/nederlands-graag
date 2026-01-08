@@ -49,6 +49,35 @@ def _get_learner_with_progress(user_id: int) -> Learner:
         raise HttpError(404, f"Learner for user {user_id} not found")
 
 
+def _require_learner_user(request: HttpRequest) -> User:
+    if not request.user.is_authenticated:
+        raise HttpError(401, "Not authenticated")
+
+    if request.user.is_staff or request.user.is_superuser:
+        raise HttpError(403, "Admins cannot use the learner app.")
+
+    return request.user
+
+
+def _get_learner_with_progress_by_user(user: User) -> Learner:
+    try:
+        return (
+            Learner.objects.select_related("user")
+            .prefetch_related(
+                Prefetch(
+                    "lesson_progress",
+                    queryset=LessonProgress.objects.select_related("lesson"),
+                    to_attr="prefetched_lesson_progress",
+                )
+            )
+            .get(user=user)
+        )
+    except Learner.DoesNotExist:
+        raise HttpError(
+            404, f"Learner for user {user.get_username()} not found"
+        )
+
+
 def _get_learner_for_onboarding() -> Learner:
     try:
         user = User.objects.select_related("learner").get(username="user2")
@@ -89,24 +118,25 @@ def _to_profile_schema(learner: Learner) -> UserProfileOut:
         language_level=learner.language_level,
         interface_language=user.interface_language,
         native_language=user.native_language,
+        learning_goals=learner.learning_goals,
         lesson_progress=progress_items,
     )
 
 
-@profile_router.get("/{user_id}", response=UserProfileOut)
-def get_profile(request: HttpRequest, user_id: int) -> UserProfileOut:
-    learner = _get_learner_with_progress(user_id)
+@profile_router.get("/me", response=UserProfileOut)
+def get_my_profile(request: HttpRequest) -> UserProfileOut:
+    user = _require_learner_user(request)
+    learner = _get_learner_with_progress_by_user(user)
     return _to_profile_schema(learner)
 
 
-@profile_router.put("/{user_id}", response=UserProfileOut)
-def update_profile(
+@profile_router.put("/me", response=UserProfileOut)
+def update_my_profile(
     request: HttpRequest,
-    user_id: int,
     payload: UserProfileIn,
 ) -> UserProfileOut:
-    learner = _get_learner_with_progress(user_id)
-    user: User = learner.user
+    user = _require_learner_user(request)
+    learner = _get_learner_with_progress_by_user(user)
 
     # Payload is already validated by the schema (field validators)
     user.username = payload.username
@@ -114,7 +144,7 @@ def update_profile(
     user.first_name = payload.first_name
     user.last_name = payload.last_name
     user.native_language = payload.native_language
-
+    learner.learning_goals = payload.learning_goals
     learner.language_level = payload.language_level
 
     with transaction.atomic():
@@ -156,18 +186,13 @@ def onboarding(
 @auth_router.get("/csrf", auth=None)
 @ensure_csrf_cookie
 def csrf(request: HttpRequest) -> JsonResponse:
-    # Returns a CSRF token so the frontend can include it in requests.
     return JsonResponse({"csrfToken": get_token(request)})
 
 
-@auth_router.post(
-    "/login",
-    auth=None,
-)
+@auth_router.post("/login", auth=None)
 def login_user(
     request: HttpRequest, data: LoginIn
 ) -> tuple[int, dict[str, str]]:
-
     user = authenticate(
         request,
         username=data.username,
@@ -190,9 +215,9 @@ def me(request: HttpRequest) -> UserOut:
     if not request.user.is_authenticated:
         raise HttpError(401, "Not authenticated")
 
-    # admins/staff cannot use the learner app
-    elif request.user.is_staff or request.user.is_superuser:
+    if request.user.is_staff or request.user.is_superuser:
         raise HttpError(403, "Admins cannot use the learner app.")
+
     email = getattr(request.user, "email", "")
     return UserOut(
         id=request.user.id,
@@ -213,16 +238,23 @@ def signup_user(request: HttpRequest, payload: SignupIn) -> dict[str, object]:
         validate_password(pw1)
     except ValidationError as e:
         raise HttpError(400, ", ".join(e.messages))
+
     try:
-        user = User.objects.create_user(
-            username=payload.username,
-            email=str(payload.email),
-            password=pw1,
-        )
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=payload.username,
+                email=str(payload.email),
+                password=pw1,
+            )
+
+            Learner.objects.create(
+                user=user,
+                language_level="A1",
+            )
+
     except IntegrityError:
         raise HttpError(
-            400,
-            "Username already exists (or email must be unique).",
+            400, "Username already exists (or email must be unique)."
         )
 
     auth_login(request, user, backend=settings.AUTHENTICATION_BACKENDS[0])

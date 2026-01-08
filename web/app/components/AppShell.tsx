@@ -39,9 +39,9 @@ const navItems = [
     ),
   },
   {
-    label: 'Settings',
-    href: '/settings',
-    tooltip: 'Settings',
+    label: 'Profile',
+    href: '/profile',
+    tooltip: 'Profile',
     icon: (
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -53,10 +53,8 @@ const navItems = [
         stroke="currentColor"
         className="my-1.5 inline-block size-4"
       >
-        <path d="M20 7h-9" />
-        <path d="M14 17H5" />
-        <circle cx="17" cy="17" r="3" />
-        <circle cx="7" cy="7" r="3" />
+        <path d="M20 21a8 8 0 1 0-16 0" />
+        <circle cx="12" cy="7" r="4" />
       </svg>
     ),
   },
@@ -67,7 +65,6 @@ export default function AppShell() {
   const matches = useMatches();
   const queryClient = useQueryClient();
 
-  // Get title from route handle, or default to current nav item label
   const routeTitle = matches
     .slice()
     .reverse()
@@ -87,7 +84,7 @@ export default function AppShell() {
   const logoutMutation = useMutation({
     mutationFn: logoutUser,
     onSuccess: () => {
-      queryClient.setQueryData(['currentUser'], null); // meteen "uitgelogd" in cache
+      queryClient.setQueryData(['currentUser'], null);
       navigate('/login', { replace: true });
     },
   });
@@ -129,9 +126,6 @@ export default function AppShell() {
                 </button>
 
                 <ul className="menu dropdown-content bg-base-100 rounded-box mt-2 w-52 p-2 shadow">
-                  <li>
-                    <button onClick={() => navigate('/profile')}>Go to profile</button>
-                  </li>
                   <li>
                     <button onClick={handleLogout} disabled={logoutMutation.isPending}>
                       {logoutMutation.isPending && <span className="loading loading-spinner loading-xs"></span>}
