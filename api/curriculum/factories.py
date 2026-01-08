@@ -1,8 +1,5 @@
 import factory
 from curriculum.models import (
-    Exercise,
-    ExerciseProgress,
-    ExerciseType,
     Lesson,
     LessonProgress,
     Theme,
@@ -55,22 +52,6 @@ class LessonFactory(DjangoModelFactory):
     is_published = True
 
 
-class ExerciseFactory(DjangoModelFactory):
-    class Meta:
-        model = Exercise
-
-    title = factory.LazyAttribute(
-        lambda _: fake.sentence(nb_words=2).rstrip(".")
-    )
-    lesson = factory.SubFactory(LessonFactory)
-    exercise_type = factory.Faker(
-        "random_element",
-        elements=[choice.value for choice in ExerciseType],
-    )
-    order = factory.Sequence(lambda n: n + 1)
-    is_published = True
-
-
 class ThemeProgressFactory(DjangoModelFactory):
     class Meta:
         model = ThemeProgress
@@ -87,15 +68,5 @@ class LessonProgressFactory(DjangoModelFactory):
 
     learner = factory.SubFactory(LearnerFactory)
     lesson = factory.SubFactory(LessonFactory)
-    progress = factory.Faker("random_int", min=0, max=100)
-    completed = factory.LazyAttribute(lambda obj: obj.progress == 100)
-
-
-class ExerciseProgressFactory(DjangoModelFactory):
-    class Meta:
-        model = ExerciseProgress
-
-    learner = factory.SubFactory(LearnerFactory)
-    exercise = factory.SubFactory(ExerciseFactory)
     progress = factory.Faker("random_int", min=0, max=100)
     completed = factory.LazyAttribute(lambda obj: obj.progress == 100)

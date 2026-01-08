@@ -16,8 +16,6 @@ from ninja.pagination import paginate
 from users.models import LanguageLevel, Learner
 
 from .models import (
-    Exercise,
-    ExerciseProgress,
     Lesson,
     LessonProgress,
     Theme,
@@ -150,7 +148,7 @@ def get_theme_lessons(request: HttpRequest, theme_id: int) -> QuerySet[Lesson]:
 @curriculum_router.get(
     "lessons/{lesson_id}",
     response=LessonDetailOut,
-    summary="Get a single lesson with exercises and progress",
+    summary="Get a single lesson and it's details with progress",
 )
 def get_lesson_detail(request: HttpRequest, lesson_id: int) -> Lesson:
     learner = request.user.learner if request.user.is_authenticated else None
@@ -163,21 +161,7 @@ def get_lesson_detail(request: HttpRequest, lesson_id: int) -> Lesson:
                 "progress",
                 queryset=LessonProgress.objects.filter(learner=learner),
                 to_attr="user_progress",
-            ),
-            Prefetch(
-                "exercises",
-                queryset=Exercise.objects.filter(is_published=True)
-                .prefetch_related(
-                    Prefetch(
-                        "progress",
-                        queryset=ExerciseProgress.objects.filter(
-                            learner=learner
-                        ),
-                        to_attr="user_progress",
-                    )
-                )
-                .order_by("order"),
-            ),
+            )
         )
     )
 
