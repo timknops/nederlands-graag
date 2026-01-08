@@ -1,6 +1,7 @@
 import { Outlet, NavLink, useLocation, useMatches, useNavigate } from 'react-router';
 import { getCurrentUser, logoutUser } from '~/api/user';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTitle } from '~/hooks/useDynamicTitle';
 
 /**
  * Route handle interface for customizing AppShell behavior.
@@ -64,6 +65,7 @@ export default function AppShell() {
   const location = useLocation();
   const matches = useMatches();
   const queryClient = useQueryClient();
+  const dynamicTitle = useTitle();
 
   const routeTitle = matches
     .slice()
@@ -71,7 +73,8 @@ export default function AppShell() {
     .find((match) => (match.handle as RouteHandle)?.title)?.handle as RouteHandle | undefined;
 
   const defaultTitle = navItems.find((item) => location.pathname.startsWith(item.href))?.label;
-  const pageTitle = routeTitle?.title ?? defaultTitle ?? 'Nederlands Graag';
+  // Priority: dynamic title > route handle > nav item label > default
+  const pageTitle = dynamicTitle ?? routeTitle?.title ?? defaultTitle ?? 'Nederlands Graag';
 
   const navigate = useNavigate();
 
@@ -96,8 +99,8 @@ export default function AppShell() {
     <div className="drawer lg:drawer-open">
       <input id="app-drawer" type="checkbox" className="drawer-toggle" />
 
-      <div className="drawer-content">
-        <nav className="navbar bg-base-300 w-full">
+      <div className="drawer-content flex flex-col">
+        <nav className="navbar bg-base-200 border-base-300 sticky top-0 z-50 border-b">
           <label htmlFor="app-drawer" aria-label="open sidebar" className="btn btn-square btn-ghost">
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -138,22 +141,25 @@ export default function AppShell() {
           </div>
         </nav>
 
-        <main className="p-4">
+        <main className="p-4 md:p-8">
           <Outlet />
         </main>
       </div>
 
       <div className="drawer-side is-drawer-close:overflow-visible">
         <label htmlFor="app-drawer" aria-label="close sidebar" className="drawer-overlay"></label>
-        <div className="bg-base-200 is-drawer-close:w-14 is-drawer-open:w-64 flex min-h-full flex-col items-start">
-          <div className="border-base-300 flex h-16 w-full items-center gap-3 border-b px-3">
+        <div className="bg-base-200 border-base-300 is-drawer-close:w-14 is-drawer-open:w-52 flex min-h-full flex-col items-start gap-1 border-r">
+          <NavLink
+            to="/curriculum"
+            className="border-base-300 hover:bg-base-300 flex h-16 w-full items-center gap-3 border-b px-3 transition-colors"
+          >
             <div className="bg-primary text-primary-content flex size-8 shrink-0 items-center justify-center rounded-lg font-bold">
               NG
             </div>
             <span className="is-drawer-close:hidden font-bold whitespace-nowrap">Nederlands Graag</span>
-          </div>
+          </NavLink>
 
-          <ul className="menu w-full grow">
+          <ul className="menu w-full grow gap-1 pt-1">
             {navItems.map((item) => (
               <li key={item.href}>
                 <NavLink

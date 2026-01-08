@@ -9,11 +9,6 @@ class Theme(models.Model):
     description = models.TextField(blank=True)
     order = models.PositiveIntegerField(unique=True)
     is_published = models.BooleanField(default=False)
-    learners: models.ManyToManyField[Learner, "ThemeProgress"] = (
-        models.ManyToManyField(
-            Learner, through="ThemeProgress", related_name="enrolled_themes"
-        )
-    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -22,16 +17,6 @@ class Theme(models.Model):
 
     def __str__(self) -> str:
         return self.title
-
-    def get_progress(self) -> int:
-        """Requires prefetch with to_attr='user_progress'."""
-        p = getattr(self, "user_progress", None)
-        return p[0].progress if p else 0
-
-    def get_completed(self) -> bool:
-        """Requires prefetch with to_attr='user_progress'."""
-        p = getattr(self, "user_progress", None)
-        return p[0].completed if p else False
 
 
 class Lesson(models.Model):
@@ -71,26 +56,6 @@ class Lesson(models.Model):
         return p[0].completed if p else False
 
 
-class ThemeProgress(models.Model):
-    learner = models.ForeignKey(
-        Learner, on_delete=models.CASCADE, related_name="theme_progress"
-    )
-    theme = models.ForeignKey(
-        Theme, on_delete=models.CASCADE, related_name="progress"
-    )
-    progress = models.PositiveSmallIntegerField(default=0)
-    completed = models.BooleanField(default=False)
-    completed_at = models.DateTimeField(null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        unique_together = [["learner", "theme"]]
-
-    def __str__(self) -> str:
-        return f"Progress for theme: {self.theme.title}"
-
-
 class LessonProgress(models.Model):
     learner = models.ForeignKey(
         Learner, on_delete=models.CASCADE, related_name="lesson_progress"
@@ -109,32 +74,6 @@ class LessonProgress(models.Model):
 
     def __str__(self) -> str:
         return f"Progress for lesson: {self.lesson.title}"
-
-
-class ThemeProgressSnapshot(models.Model):
-    """
-    A snapshot of the progress of a theme at a specific date.
-
-    Used to track the progress of a theme over time.
-    Gives the ability to chart/visualize the progress of a theme over time.
-    """
-
-    learner = models.ForeignKey(
-        Learner,
-        on_delete=models.CASCADE,
-        related_name="theme_progress_snapshots",
-    )
-    theme = models.ForeignKey(
-        Theme, on_delete=models.CASCADE, related_name="progress_snapshots"
-    )
-    progress = models.PositiveSmallIntegerField()
-    date = models.DateTimeField()
-
-    class Meta:
-        unique_together = [["learner", "theme", "date"]]
-
-    def __str__(self) -> str:
-        return f"Snapshot for theme: {self.theme.title}"
 
 
 class LessonProgressSnapshot(models.Model):
