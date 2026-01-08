@@ -153,8 +153,6 @@ def get_theme_lessons(request: HttpRequest, theme_id: int) -> QuerySet[Lesson]:
     summary="Get a single lesson with exercises and progress",
 )
 def get_lesson_detail(request: HttpRequest, lesson_id: int) -> Lesson:
-    # TODO: Should come from auth
-    # learner = Learner.objects.first()
     learner = request.user.learner if request.user.is_authenticated else None
 
     lesson_qs = (
