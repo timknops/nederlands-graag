@@ -43,8 +43,8 @@ export default function LearningGoals({ data, setData }: LearningGoalsProps) {
       ...data,
       learningGoals: [...data.learningGoals.filter((g) => goalOptions.includes(g)), trimmed],
     });
-    setOtherGoal(''); // clear input
-    setOtherVisible(false); // hide input after adding
+    setOtherGoal('');
+    setOtherVisible(false);
   }
 
   // remove the custom goal

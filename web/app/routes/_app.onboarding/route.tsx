@@ -1,6 +1,6 @@
-import { type ReactElement, useState, useEffect } from 'react';
+import { type ReactElement, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Navigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import type { OnboardingData } from '~/types/onboarding';
 
 import NativeLanguage from '~/routes/_app.onboarding/steps/NativeLanguage';
@@ -13,6 +13,9 @@ import Summary from '~/routes/_app.onboarding/steps/Summary';
 import { onboardingApi } from '~/api/onboarding';
 
 export default function OnboardingWizard() {
+  // router navigation
+  const navigate = useNavigate();
+
   // track current step of wizard
   const [step, setStep] = useState(0);
 
@@ -24,9 +27,6 @@ export default function OnboardingWizard() {
     learningGoals: [],
     teacherPermission: false,
   });
-
-  // track if redirect after success
-  const [redirect, setRedirect] = useState(false);
 
   // define all steps of the wizard
   const steps: ReactElement[] = [
@@ -40,25 +40,13 @@ export default function OnboardingWizard() {
 
   // react-query mutation to submit onboarding
   const { mutate, isPending, isError, error, isSuccess } = useMutation({
-    mutationFn: () => onboardingApi.update(formData), // call API
+    mutationFn: () => onboardingApi.update(formData),
+    onSuccess: () => {
+      setTimeout(() => {
+        navigate('/curriculum');
+      }, 3000);
+    },
   });
-
-  const handleFinish = () => {
-    mutate(); // send PATCH request to backend
-  };
-
-  // redirect 3 second after success
-  useEffect(() => {
-    if (isSuccess) {
-      const timer = setTimeout(() => setRedirect(true), 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [isSuccess]);
-
-  // if redirect is true go to curriculum page
-  if (redirect) {
-    return <Navigate to="/curriculum" />;
-  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50">
@@ -112,7 +100,7 @@ export default function OnboardingWizard() {
           ) : (
             <button
               className="btn btn-success"
-              onClick={handleFinish}
+              onClick={() => mutate()}
               disabled={isPending || isSuccess} // disable after success
             >
               {isPending ? (

@@ -26,7 +26,6 @@ export default function Summary({ data }: SummaryProps) {
         <li>
           <strong>Teacher Feedback:</strong> {data.teacherPermission ? 'Allowed' : 'Not allowed'}
         </li>
-        {/* Show teacher emails */}
         {data.teacherPermission && (
           <li>
             <strong>Teacher Emails:</strong>{' '}

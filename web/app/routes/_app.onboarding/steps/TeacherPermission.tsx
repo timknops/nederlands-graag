@@ -43,7 +43,6 @@ export default function TeacherPermission({ data, setData }: TeacherPermissionPr
     setError('');
   }
 
-  // remove email
   function removeEmail(email: string) {
     setData({
       ...data,
