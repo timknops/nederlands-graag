@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getCurrentUser, loginUser } from '../api/user';
+import { GoogleAuthButton } from '~/components/GoogleAuthButton';
 
 export default function LoginPage() {
   const queryClient = useQueryClient();
@@ -69,16 +70,20 @@ export default function LoginPage() {
           )}
 
           <div className="card-actions mt-4 justify-end">
-            <button type="submit" className="btn btn-sm btn-neutral" disabled={loginMutation.isPending}>
+            <button type="submit" className="btn btn-sm btn-primary" disabled={loginMutation.isPending}>
               {loginMutation.isPending && <span className="loading loading-spinner loading-sm"></span>}
               Login
             </button>
           </div>
         </form>
 
+        <div className="divider py-4">OR</div>
+
+        <GoogleAuthButton mode="login" />
+
         <div className="mt-4 text-center text-xs">
           <p>Or sign up using</p>
-          <Link to="/register" className="link mt-1 inline-block text-xs">
+          <Link to="/register" className="link-primary link mt-1 inline-block text-xs">
             Sign up
           </Link>
         </div>
