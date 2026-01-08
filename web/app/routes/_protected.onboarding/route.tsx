@@ -1,5 +1,5 @@
 import { type ReactElement, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import type { OnboardingData } from '~/types/onboarding';
 
@@ -15,6 +15,8 @@ import { onboardingApi } from '~/api/onboarding';
 export default function OnboardingWizard() {
   // router navigation
   const navigate = useNavigate();
+
+  const queryClient = useQueryClient();
 
   // track current step of wizard
   const [step, setStep] = useState(0);
@@ -38,12 +40,14 @@ export default function OnboardingWizard() {
     <Summary key="step-6" data={formData} />,
   ];
 
-  // react-query mutation to submit onboarding
   const { mutate, isPending, isError, error, isSuccess } = useMutation({
-    mutationFn: () => onboardingApi.update(formData),
-    onSuccess: () => {
+    mutationFn: () => onboardingApi.update({ ...formData, onboardingCompleted: true }),
+    onSuccess: async () => {
+      queryClient.setQueryData(['onboardingStatus'], { completed: true });
+      await queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+
       setTimeout(() => {
-        navigate('/curriculum');
+        navigate('/curriculum', { replace: true });
       }, 3000);
     },
   });
