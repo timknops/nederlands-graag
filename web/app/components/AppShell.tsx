@@ -1,7 +1,7 @@
 import { Outlet, NavLink, useLocation, useMatches, useNavigate } from 'react-router';
 import { getCurrentUser, logoutUser } from '~/api/user';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useTitle } from '~/lib/TitleContext';
+import { useTitle } from '~/hooks/useDynamicTitle';
 
 /**
  * Route handle interface for customizing AppShell behavior.
