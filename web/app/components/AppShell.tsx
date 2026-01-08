@@ -90,7 +90,7 @@ export default function AppShell() {
   const logoutMutation = useMutation({
     mutationFn: logoutUser,
     onSuccess: () => {
-      queryClient.setQueryData(['currentUser'], null); // meteen "uitgelogd" in cache
+      queryClient.setQueryData(['currentUser'], null);
       navigate('/login', { replace: true });
     },
   });

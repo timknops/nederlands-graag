@@ -18,6 +18,7 @@ export async function loginUser(username: string, password: string) {
 export async function getCurrentUser() {
   return apiFetch<Me>('/auth/me', {
     method: 'GET',
+    credentials: 'include',
   });
 }
 

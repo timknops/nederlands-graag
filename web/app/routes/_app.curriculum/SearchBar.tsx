@@ -43,7 +43,7 @@ export default function SearchBar({ value, onChange, debounceMs = 300 }: SearchB
       <input
         id="lesson-search"
         type="search"
-        placeholder="Search lessons..."
+        placeholder="Search themes..."
         value={localValue}
         onChange={(e) => setLocalValue(e.target.value)}
       />

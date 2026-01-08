@@ -26,6 +26,12 @@ export default function Summary({ data }: SummaryProps) {
         <li>
           <strong>Teacher Feedback:</strong> {data.teacherPermission ? 'Allowed' : 'Not allowed'}
         </li>
+        {data.teacherPermission && (
+          <li>
+            <strong>Teacher Emails:</strong>{' '}
+            {data.teacherEmails && data.teacherEmails.length > 0 ? data.teacherEmails.join(', ') : 'No teachers added'}
+          </li>
+        )}
       </ul>
 
       <p className="text-base-content/50 mt-6">Click “Finish” to save your onboarding preferences.</p>

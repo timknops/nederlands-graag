@@ -12,7 +12,7 @@ repos:
     hooks:
       - id: black
         files: ^api/
-        language_version: python3.12.12
+        language_version: python3.12
         args: ["--line-length=79"]
 
   - repo: https://github.com/pycqa/isort
@@ -37,6 +37,7 @@ repos:
         files: ^api/
         args: ["--config-file=api/mypy.ini"]
         additional_dependencies:
+          - django-allauth[socialaccount]
           - django-stubs
           - django-debug-toolbar
           - django-cors-headers
@@ -44,6 +45,7 @@ repos:
           - django-ninja
           - django-stubs[compatible]
           - django-allauth
+
 
 
   # Could migrate to husky later
