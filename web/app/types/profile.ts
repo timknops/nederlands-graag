@@ -19,6 +19,7 @@ export type UserProfile = {
   language_level: LanguageLevel;
   interface_language: string;
   native_language: string;
+  learning_goals: string[];
   lesson_progress: LessonProgress[];
 };
 
@@ -30,5 +31,8 @@ export type ProfileUpdatePayload = {
   first_name: string;
   last_name: string;
   native_language: string;
+  learning_goals: string[];
   language_level: LanguageLevel;
 };
+
+export type CurrentUser = { username: string; email?: string } | null;

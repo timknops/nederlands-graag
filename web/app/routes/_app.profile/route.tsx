@@ -1,13 +1,22 @@
 import React, { useMemo, useState } from 'react';
-import { useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { ProfileTab, ProfileUpdatePayload, UserProfile } from '~/types/profile';
+import type {
+  CurrentUser,
+  ProfileEditableField,
+  ProfileEditableValue,
+  ProfileTab,
+  ProfileUpdatePayload,
+  UserProfile,
+} from '~/types/profile';
 import { LANGUAGE_LEVELS } from '~/types/curriculum';
+
 import ProfileSidebar from './ProfileSidebar';
 import ProfileForm from './ProfileForm';
 import ProgressTab from './ProgressTab';
+
 import { profileApi } from '~/api/profile';
+import { getCurrentUser } from '~/api/user';
 
 const LANGUAGE_OPTIONS = [
   { value: 'en', label: 'English' },
@@ -18,13 +27,22 @@ const LANGUAGE_OPTIONS = [
 const LEVEL_OPTIONS = LANGUAGE_LEVELS.map((value) => ({ value, label: value }));
 
 const ProfilePage: React.FC = () => {
-  const { userId } = useParams<{ userId: string }>();
   const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<ProfileTab>('profile');
   const [form, setForm] = useState<UserProfile | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [notificationsMuted, setNotificationsMuted] = useState(false);
+
+  const {
+    data: me,
+    isLoading: meLoading,
+    error: meError,
+  } = useQuery({
+    queryKey: ['currentUser'],
+    queryFn: getCurrentUser,
+    retry: false,
+  });
 
   const validateUsername = (value: string): string => {
     if (!value.trim()) return 'Username is required.';
@@ -50,12 +68,12 @@ const ProfilePage: React.FC = () => {
 
   const {
     data: profile,
-    isLoading,
-    error,
+    isLoading: profileLoading,
+    error: profileError,
   } = useQuery({
-    queryKey: ['profile', userId],
-    queryFn: () => profileApi.get(userId!),
-    enabled: !!userId,
+    queryKey: ['profile', 'me'],
+    queryFn: profileApi.get,
+    enabled: !!me,
   });
 
   React.useEffect(() => {
@@ -70,23 +88,32 @@ const ProfilePage: React.FC = () => {
       profile.first_name !== form.first_name ||
       profile.last_name !== form.last_name ||
       profile.native_language !== form.native_language ||
-      profile.language_level !== form.language_level
+      profile.language_level !== form.language_level ||
+      JSON.stringify(profile.learning_goals ?? []) !== JSON.stringify(form.learning_goals ?? [])
     );
   }, [profile, form]);
 
   const saveMutation = useMutation({
-    mutationFn: (payload: ProfileUpdatePayload) => profileApi.update(userId!, payload),
+    mutationFn: (payload: ProfileUpdatePayload) => profileApi.update(payload),
     onSuccess: (updated) => {
       setForm(updated);
-      queryClient.setQueryData(['profile', userId], updated);
+      queryClient.setQueryData(['profile', 'me'], updated);
+
+      // keep /auth/me cache in sync
+      queryClient.setQueryData<CurrentUser>(['currentUser'], (prev) =>
+        prev ? { ...prev, username: updated.username, email: updated.email } : prev
+      );
     },
   });
 
-  const updateField = (field: keyof UserProfile, value: string) => {
+  const updateField = (field: ProfileEditableField, value: ProfileEditableValue) => {
     if (!form) return;
 
-    const updated: UserProfile = { ...form, [field]: value };
+    const updated: UserProfile = { ...form, [field]: value } as UserProfile;
     setForm(updated);
+
+    // only validate string fields
+    if (typeof value !== 'string') return;
 
     let errorMsg = '';
     switch (field) {
@@ -108,7 +135,7 @@ const ProfilePage: React.FC = () => {
   };
 
   const handleSave = () => {
-    if (!form || !profile || !userId) return;
+    if (!form || !profile) return;
 
     const newErrors: Record<string, string> = {
       username: validateUsername(form.username),
@@ -127,6 +154,7 @@ const ProfilePage: React.FC = () => {
       last_name: form.last_name,
       native_language: form.native_language,
       language_level: form.language_level,
+      learning_goals: form.learning_goals ?? [],
     };
 
     saveMutation.mutate(payload);
@@ -135,15 +163,14 @@ const ProfilePage: React.FC = () => {
   const completedLessons = useMemo(() => profile?.lesson_progress.filter((lp) => lp.completed) ?? [], [profile]);
 
   const initials =
-    profile?.username
+    form?.username
       ?.split(/[\s._-]+/)
       .filter(Boolean)
       .slice(0, 2)
       .map((s) => s[0]?.toUpperCase())
       .join('') || '?';
 
-  // ----- Render: loading / error -----
-  if (isLoading) {
+  if (meLoading || profileLoading) {
     return (
       <div className="bg-base-200 flex min-h-screen items-center justify-center">
         <span className="loading loading-spinner loading-lg" />
@@ -151,28 +178,28 @@ const ProfilePage: React.FC = () => {
     );
   }
 
-  const errorMessage = error instanceof Error ? error.message : error ? 'Failed to load profile.' : null;
+  const meErrorMessage = meError instanceof Error ? meError.message : meError ? 'Failed to load user.' : null;
+  const profileErrorMessage =
+    profileError instanceof Error ? profileError.message : profileError ? 'Failed to load profile.' : null;
 
-  if (errorMessage || !profile || !form) {
+  if (meErrorMessage || profileErrorMessage || !me || !profile || !form) {
     return (
       <div className="bg-base-200 flex min-h-screen items-center justify-center">
         <div className="alert alert-error max-w-md">
-          <span>{errorMessage || 'Profile not found.'}</span>
+          <span>{meErrorMessage || profileErrorMessage || 'Profile not found.'}</span>
         </div>
       </div>
     );
   }
 
-  // optional: show save error somewhere (uses mutation error)
   const saveErrorMessage = saveMutation.error instanceof Error ? saveMutation.error.message : null;
-
   const canSave = hasChanges && !hasValidationErrors && !saveMutation.isPending;
 
   return (
     <div className="bg-base-200 flex min-h-screen justify-center p-8">
       <div className="grid w-full max-w-6xl grid-cols-1 gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
         <ProfileSidebar
-          profile={profile}
+          profile={form}
           initials={initials}
           activeTab={activeTab}
           onTabChange={setActiveTab}

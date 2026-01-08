@@ -27,6 +27,8 @@ class UserProfileOut(Schema):
     interface_language: str
     native_language: str
 
+    learning_goals: List[str] = Field(default_factory=list)
+
     lesson_progress: List[LessonProgressOut] = Field(default_factory=list)
 
 
@@ -36,6 +38,7 @@ class UserProfileIn(Schema):
     first_name: str
     last_name: str
     native_language: str
+    learning_goals: List[str] = Field(default_factory=list)
     language_level: str
 
     @field_validator("username")
@@ -92,3 +95,4 @@ class UserOut(Schema):
     id: int
     username: str
     email: EmailStr
+    language_level: Optional[LanguageLevel] = None
