@@ -1,6 +1,10 @@
 from typing import List
 
-from curriculum.models import Exercise, Lesson, Theme
+from curriculum.models import (
+    Exercise,
+    Lesson,
+    Theme,
+)
 from ninja import ModelSchema
 
 LESSON_PREVIEW_LIMIT = 30
