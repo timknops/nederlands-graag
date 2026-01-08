@@ -3,12 +3,12 @@ import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import type { OnboardingData } from '~/types/onboarding';
 
-import NativeLanguage from '~/routes/_app.onboarding/steps/NativeLanguage';
-import InterfaceLanguage from '~/routes/_app.onboarding/steps/InterfaceLanguage';
-import LanguageLevel from '~/routes/_app.onboarding/steps/LanguageLevel';
-import LearningGoals from '~/routes/_app.onboarding/steps/LearningGoals';
-import TeacherPermission from '~/routes/_app.onboarding/steps/TeacherPermission';
-import Summary from '~/routes/_app.onboarding/steps/Summary';
+import NativeLanguage from '~/routes/_protected.onboarding/steps/NativeLanguage';
+import InterfaceLanguage from '~/routes/_protected.onboarding/steps/InterfaceLanguage';
+import LanguageLevel from '~/routes/_protected.onboarding/steps/LanguageLevel';
+import LearningGoals from '~/routes/_protected.onboarding/steps/LearningGoals';
+import TeacherPermission from '~/routes/_protected.onboarding/steps/TeacherPermission';
+import Summary from '~/routes/_protected.onboarding/steps/Summary';
 
 import { onboardingApi } from '~/api/onboarding';
 
