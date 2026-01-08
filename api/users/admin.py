@@ -51,5 +51,6 @@ class PermissionAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
         "id",
         "learner",
         "permission_granted",
+        "teacher_emails",
     )
     list_filter = ("permission_granted",)

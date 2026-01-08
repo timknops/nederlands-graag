@@ -78,22 +78,6 @@ def _get_learner_with_progress_by_user(user: User) -> Learner:
         )
 
 
-def _get_learner_for_onboarding() -> Learner:
-    try:
-        user = User.objects.select_related("learner").get(username="user2")
-        return user.learner
-    except User.DoesNotExist:
-        raise HttpError(404, "User not found")
-
-
-def _to_learner_out(learner: Learner) -> LearnerOut:
-    return LearnerOut(
-        id=learner.id,
-        language_level=learner.language_level,
-        learning_goals=learner.learning_goals,
-    )
-
-
 def _to_profile_schema(learner: Learner) -> UserProfileOut:
     user: User = learner.user
 
@@ -155,13 +139,31 @@ def update_my_profile(
     return _to_profile_schema(learner)
 
 
+# ONBOARDING
+def _get_learner_for_onboarding(request: HttpRequest) -> Learner:
+    if not request.user.is_authenticated:
+        raise HttpError(401, "Not authenticated")
+
+    try:
+        return request.user.learner
+    except Learner.DoesNotExist:
+        raise HttpError(404, "Learner profile not found")
+
+
+def _to_learner_out(learner: Learner) -> LearnerOut:
+    return LearnerOut(
+        id=learner.id,
+        language_level=learner.language_level,
+        learning_goals=learner.learning_goals,
+    )
+
+
 @users_router.patch("/onboarding")
 def onboarding(
     request: HttpRequest,
     data: OnboardingIn,
 ) -> LearnerOut:
-    # TODO: replace with request.user once auth is added
-    learner = _get_learner_for_onboarding()
+    learner = _get_learner_for_onboarding(request)
     user = learner.user
 
     with transaction.atomic():
@@ -178,7 +180,10 @@ def onboarding(
         # Update or create permission
         Permission.objects.update_or_create(
             learner=learner,
-            defaults={"permission_granted": data.teacher_permission},
+            defaults={
+                "permission_granted": data.teacher_permission,
+                "teacher_emails": data.teacher_emails or [],
+            },
         )
 
     return _to_learner_out(learner)
