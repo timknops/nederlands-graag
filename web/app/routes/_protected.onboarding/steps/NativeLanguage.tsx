@@ -15,9 +15,7 @@ export default function NativeLanguage({ data, setData }: NativeLanguageProps) {
         value={data.nativeLanguage}
         onChange={(e) => setData({ ...data, nativeLanguage: e.target.value as LanguageCode })}
       >
-        <option value="">Select your native language</option>
         <option value="en">English</option>
-        <option value="nl">Dutch</option>
         <option value="ua">Ukrainian</option>
       </select>
     </>
