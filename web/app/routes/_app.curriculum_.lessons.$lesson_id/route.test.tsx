@@ -22,10 +22,6 @@ const mockLesson: LessonDetail = {
   progress: 20,
   completed: false,
   theme: { id: 2, title: 'School', description: 'School theme' },
-  exercises: [
-    { id: 10, title: 'Asking Questions', exercise_type: 'multiple_choice', progress: 10, completed: false },
-    { id: 11, title: 'Listening Practice', exercise_type: 'listening', progress: 0, completed: false },
-  ],
 };
 
 type LessonLoaderArgs = Route.LoaderArgs & {
@@ -52,7 +48,7 @@ describe('lesson loader', () => {
 });
 
 describe('LessonOverview', () => {
-  it('renders lesson info and exercises', async () => {
+  it('renders lesson info', async () => {
     const routes = [
       {
         path: '/',
