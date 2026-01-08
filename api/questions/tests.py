@@ -1,0 +1,120 @@
+from typing import Any, Dict, cast
+
+from curriculum.factories import LessonFactory
+from django.test import RequestFactory, TestCase
+from users.factories import LearnerFactory
+
+from .api import get_next_unanswered, list_lesson_questions, submit_answer
+from .factories import QuestionFactory
+from .models import Question, UserQuestionAttempt
+from .schemas import SubmitAnswerIn
+
+
+def _to_mapping(obj: Any) -> Dict[str, Any]:
+    """
+    Convert a response item (dict, Ninja Schema-like object, or Django model)
+    to a plain mapping so tests can assert on keys.
+    """
+    if isinstance(obj, dict):
+        return cast(Dict[str, Any], obj)
+
+    # Ninja Schema/ModelSchema objects typically offer .dict()
+    if hasattr(obj, "dict") and callable(getattr(obj, "dict")):
+        try:
+            return cast(Dict[str, Any], obj.dict())
+        except Exception:
+            # fall through to attribute access
+            pass
+
+    # Django model or other object: collect common attributes
+    mapping: Dict[str, Any] = {}
+    for attr in ("id", "text", "kind", "order", "is_active", "options"):
+        if hasattr(obj, attr):
+            mapping[attr] = getattr(obj, attr)
+    return mapping
+
+
+class QuestionsApiTests(TestCase):
+    def setUp(self) -> None:
+        self.factory = RequestFactory()
+        # API helpers resolve a learner with Learner.objects.first()
+        # Ensure at least one learner exists.
+        self.learner = LearnerFactory()
+
+    def test_question_factory_creates_options_and_one_correct(self) -> None:
+        lesson = LessonFactory()
+        q: Question = QuestionFactory(lesson=lesson)
+        opts = list(q.options.all().order_by("order"))
+        # Factory should create 3 or 4 options
+        self.assertIn(len(opts), (3, 4))
+        # Exactly one option must be marked correct
+        correct_count = sum(1 for o in opts if o.is_correct)
+        self.assertEqual(correct_count, 1)
+        # Orders start at 1 and are increasing
+        orders = [o.order for o in opts]
+        self.assertEqual(orders, sorted(orders))
+        self.assertEqual(min(orders), 1)
+
+    def test_list_questions_in_lesson_includes_options(self) -> None:
+        lesson = LessonFactory(language_level="A2")
+        q = QuestionFactory(lesson=lesson)
+        request = self.factory.get(f"/questions/lesson/{lesson.id}")
+        result = list_lesson_questions(request, lesson.id)
+
+        # Normalize items to mappings and find our question
+        mapped = [_to_mapping(it) for it in result]
+        question_items = [it for it in mapped if it.get("id") == q.id]
+        self.assertTrue(question_items)
+        item = question_items[0]
+        self.assertIn("options", item)
+        self.assertEqual(q.lesson.id, lesson.id)
+
+    def test_get_next_unanswered_skips_already_correct(self) -> None:
+        lesson = LessonFactory()
+        q1 = QuestionFactory(lesson=lesson)
+        q2 = QuestionFactory(lesson=lesson)
+        correct_opt = q1.options.filter(is_correct=True).first()
+        UserQuestionAttempt.objects.create(
+            learner=self.learner,
+            question=q1,
+            selected_option=correct_opt,
+            is_correct=True,
+        )
+
+        request = self.factory.get(f"/questions/lesson/{lesson.id}/next")
+        result = get_next_unanswered(request, lesson.id)
+        mapped = _to_mapping(result)
+        self.assertEqual(mapped.get("id"), q2.id)
+
+    def test_submit_records_attempt_and_returns_correctness(self) -> None:
+        lesson = LessonFactory()
+        q = QuestionFactory(lesson=lesson)
+        correct_opt = q.options.filter(is_correct=True).first()
+        wrong_opt = q.options.filter(is_correct=False).first()
+
+        # Submit correct answer
+        request = self.factory.post(
+            f"/questions/{q.id}/submit",
+            content_type="application/json",
+        )
+        payload = SubmitAnswerIn(selected_option_id=correct_opt.id)
+        resp_obj = submit_answer(request, q.id, payload)
+        resp: Dict[str, Any] = _to_mapping(resp_obj)
+        self.assertIn("is_correct", resp)
+        self.assertTrue(resp["is_correct"])
+        attempt = UserQuestionAttempt.objects.get(pk=resp["attempt_id"])
+        self.assertTrue(attempt.is_correct)
+        self.assertEqual(attempt.selected_option_id, correct_opt.id)
+
+        # Submit incorrect answer
+        request2 = self.factory.post(
+            f"/questions/{q.id}/submit",
+            content_type="application/json",
+        )
+        payload2 = SubmitAnswerIn(selected_option_id=wrong_opt.id)
+        resp2_obj = submit_answer(request2, q.id, payload2)
+        resp2: Dict[str, Any] = _to_mapping(resp2_obj)
+        self.assertFalse(resp2["is_correct"])
+        attempt2 = UserQuestionAttempt.objects.get(pk=resp2["attempt_id"])
+        self.assertFalse(attempt2.is_correct)
+        self.assertEqual(attempt2.selected_option_id, wrong_opt.id)

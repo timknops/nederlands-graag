@@ -15,7 +15,12 @@ from ninja import Router
 from ninja.pagination import paginate
 from users.models import LanguageLevel, Learner
 
-from .models import Lesson, LessonProgress, Theme, ThemeProgress
+from .models import (
+    Lesson,
+    LessonProgress,
+    Theme,
+    ThemeProgress,
+)
 from .schemas import (
     LessonOut,
     LessonSearchOut,
