@@ -1,11 +1,9 @@
-import { Navigate, useLocation } from 'react-router';
+import { Navigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { getCurrentUser, getOnboardingStatus } from '~/api/user';
 import AppShell from '~/components/AppShell';
 
 export default function AppLayout() {
-  const { pathname } = useLocation();
-
   const { data: me, isLoading: meLoading } = useQuery({
     queryKey: ['currentUser'],
     queryFn: getCurrentUser,
@@ -27,17 +25,11 @@ export default function AppLayout() {
     );
   }
 
-  if (!me) return <Navigate to="/login" replace />;
-
-  const isOnboardingRoute = pathname.startsWith('/onboarding');
-
-  if (status?.completed && isOnboardingRoute) {
-    return <Navigate to="/curriculum" replace />;
-  }
-
-  if (status && !status.completed && !isOnboardingRoute) {
+  if (status && !status.completed) {
     return <Navigate to="/onboarding" replace />;
   }
+
+  if (!me) return <Navigate to="/login" replace />;
 
   return <AppShell />;
 }
