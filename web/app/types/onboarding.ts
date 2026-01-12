@@ -8,6 +8,7 @@ export interface OnboardingData {
   learningGoals: string[];
   teacherPermission: boolean;
   teacherEmails?: string[];
+  onboardingCompleted?: boolean;
 }
 
 export interface OnboardingResponse {

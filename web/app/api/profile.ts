@@ -2,10 +2,10 @@ import { apiFetch } from '~/lib/api';
 import type { ProfileUpdatePayload, UserProfile } from '~/types/profile';
 
 export const profileApi = {
-  get: (userId: string) => apiFetch<UserProfile>(`/profile/${userId}`),
+  get: () => apiFetch<UserProfile>(`/profile/me`),
 
-  update: (userId: string, payload: ProfileUpdatePayload) =>
-    apiFetch<UserProfile>(`/profile/${userId}`, {
+  update: (payload: ProfileUpdatePayload) =>
+    apiFetch<UserProfile>(`/profile/me`, {
       method: 'PUT',
       body: JSON.stringify(payload),
     }),

@@ -17,13 +17,14 @@ export default function RegisterPage() {
   const registerMutation = useMutation({
     mutationFn: () => registerUser(username, email, password1, password2),
     onSuccess: async () => {
+      queryClient.clear();
       await queryClient.fetchQuery({
         queryKey: ['currentUser'],
         queryFn: getCurrentUser,
         retry: false,
       });
 
-      navigate('/curriculum', { replace: true });
+      navigate('/onboarding', { replace: true });
     },
   });
 

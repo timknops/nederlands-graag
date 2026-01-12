@@ -8,9 +8,8 @@ from .factories import (
     LessonFactory,
     LessonProgressFactory,
     ThemeFactory,
-    ThemeProgressFactory,
 )
-from .models import Lesson, LessonProgress, Theme, ThemeProgress
+from .models import Lesson, LessonProgress, Theme
 
 
 class ThemeModelTests(TestCase):
@@ -63,21 +62,6 @@ class LessonModelTests(TestCase):
     def test_get_completed_without_prefetch_returns_false(self) -> None:
         lesson = LessonFactory()
         self.assertFalse(lesson.get_completed())
-
-
-class ThemeProgressModelTests(TestCase):
-    def test_str_format(self) -> None:
-        theme = ThemeFactory(title="Food & Dining")
-        progress = ThemeProgressFactory(theme=theme)
-        self.assertEqual(str(progress), "Progress for theme: Food & Dining")
-
-    def test_unique_together_constraint(self) -> None:
-        learner = LearnerFactory()
-        theme = ThemeFactory()
-        ThemeProgressFactory(learner=learner, theme=theme)
-
-        with self.assertRaises(Exception):
-            ThemeProgressFactory(learner=learner, theme=theme)
 
 
 class LessonProgressModelTests(TestCase):
@@ -275,9 +259,9 @@ class CurriculumWithProgressAPITests(TestCase):
         self,
     ) -> None:
         theme = ThemeFactory(is_published=True)
-        LessonFactory(theme=theme, is_published=True)
-        ThemeProgress.objects.create(
-            learner=self.learner, theme=theme, progress=50, completed=False
+        lesson = LessonFactory(theme=theme, is_published=True)
+        LessonProgress.objects.create(
+            learner=self.learner, lesson=lesson, progress=50, completed=False
         )
 
         response = self.api_client.get("with-progress")

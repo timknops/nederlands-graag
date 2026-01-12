@@ -4,7 +4,7 @@ type GoogleAuthButtonProps = {
 
 export function GoogleAuthButton({ mode = 'login' }: GoogleAuthButtonProps) {
   const apiBase = 'http://localhost:8000';
-  const webBase = 'http://localhost:5713/curriculum';
+  const webBase = 'http://localhost:5713/onboarding';
 
   const googleUrl = `${apiBase}/api/v1/accounts/google/login/` + `?process=${mode}&next=${encodeURIComponent(webBase)}`;
   return (

@@ -1,24 +1,7 @@
-import { useLoaderData, Link } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { curriculumApi } from '~/api/curriculum';
-import type { Route } from './+types/route';
 import { useQuery } from '@tanstack/react-query';
 import ErrorState from '~/components/ErrorState';
-
-type LessonLoaderArgs = Route.LoaderArgs & {
-  params: { lesson_id?: string };
-};
-
-// Called when the page is loaded, contains the API call
-export async function loader({ params }: LessonLoaderArgs) {
-  const lessonId = Number(params.lesson_id);
-
-  if (!Number.isInteger(lessonId) || lessonId <= 0) {
-    // Sends the user to built in ErrorBoundary, must be changed globaly if styling must be changed
-    throw new Response('Invalid lesson ID', { status: 400 });
-  }
-
-  return lessonId;
-}
 
 function LessonOverviewSkeleton() {
   return (
@@ -50,7 +33,12 @@ function LessonOverviewSkeleton() {
 }
 
 export default function LessonOverview() {
-  const lessonId = useLoaderData<typeof loader>();
+  const { lesson_id } = useParams();
+  const lessonId = Number(lesson_id);
+  // useQuery wants to be called before anything is returned (including early conditional returns)
+  //  so we check here and disable the query if it's incorrect
+  const isValidLessonId = Number.isInteger(lessonId) && lessonId > 0;
+
   const {
     data: lesson,
     isLoading,
@@ -58,7 +46,20 @@ export default function LessonOverview() {
   } = useQuery({
     queryFn: () => curriculumApi.getLessonDetail(lessonId),
     queryKey: ['lesson', lessonId],
+    enabled: isValidLessonId,
   });
+
+  // Handle invalid lesson ID
+  if (!isValidLessonId) {
+    return (
+      <ErrorState
+        message="Invalid lesson ID. Please return to the curriculum."
+        onRetry={() => {
+          window.location.href = '/curriculum';
+        }}
+      />
+    );
+  }
 
   // to handle error
   if (error) {

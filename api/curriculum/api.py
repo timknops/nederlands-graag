@@ -1,10 +1,14 @@
-from typing import List, Optional, TypeVar
+from enum import Enum
+from typing import TYPE_CHECKING, List, cast
 
 from django.db import models
 from django.db.models import (
     Case,
+    Count,
+    F,
     IntegerField,
     Prefetch,
+    Q,
     QuerySet,
     Value,
     When,
@@ -13,136 +17,118 @@ from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
 from ninja import Router
 from ninja.pagination import paginate
-from users.models import LanguageLevel, Learner
 
-from .models import (
-    Lesson,
-    LessonProgress,
-    Theme,
-    ThemeProgress,
-)
+if TYPE_CHECKING:
+    from users.models import User
+
+from .models import Lesson, LessonProgress, Theme
 from .schemas import (
     LessonDetailOut,
-    LessonOut,
-    LessonSearchOut,
-    ThemeOut,
+    ThemeWithCountOut,
     ThemeWithLessonsOut,
-    ThemeWithProgressOut,
 )
+
+
+class ThemeSortOption(str, Enum):
+    """Sorting options for curriculum themes."""
+
+    MOST_PROGRESS = "most_progress"  # default: by percentage completed
+    MOST_LESSONS = "most_lessons"
+    LEAST_LESSONS = "least_lessons"
+    ALPHABETICAL = "alphabetical"
+    ALPHABETICAL_DESC = "alphabetical_desc"
+
 
 curriculum_router = Router(tags=["curriculum"])
 
-# Needed for type inference in filter_by_language_level and
-# exclude_completed_lessons
-_LessonQS = TypeVar("_LessonQS", bound=QuerySet[Lesson])
 
+def _apply_theme_sort(
+    qs: QuerySet[Theme], sort: ThemeSortOption
+) -> QuerySet[Theme]:
+    """Apply sorting to themes queryset."""
+    if sort == ThemeSortOption.MOST_PROGRESS:
+        return qs.annotate(
+            progress_percentage=Case(
+                When(total_lessons_count=0, then=Value(0)),
+                default=(
+                    100
+                    * F("completed_lessons_count")
+                    / F("total_lessons_count")
+                ),
+                output_field=IntegerField(),
+            ),
+        ).order_by("-progress_percentage", "order")
 
-def filter_by_language_level(
-    qs: _LessonQS, language_level: LanguageLevel
-) -> _LessonQS:
-    return qs.filter(language_level=language_level)
-
-
-def exclude_completed_lessons(qs: _LessonQS, learner: Learner) -> _LessonQS:
-    completed_lesson_ids = LessonProgress.objects.filter(
-        learner=learner, completed=True
-    ).values_list("lesson_id", flat=True)
-    return qs.exclude(pk__in=completed_lesson_ids)
+    sort_fields = {
+        ThemeSortOption.MOST_LESSONS: ("-total_lessons_count", "order"),
+        ThemeSortOption.LEAST_LESSONS: ("total_lessons_count", "order"),
+        ThemeSortOption.ALPHABETICAL: ("title",),
+        ThemeSortOption.ALPHABETICAL_DESC: ("-title",),
+    }
+    return qs.order_by(*sort_fields[sort])
 
 
 @curriculum_router.get(
     "",
-    response=List[ThemeWithLessonsOut],
+    response=List[ThemeWithCountOut],
     summary="Get curriculum overview",
 )
 @paginate()
-def get_curriculum(request: HttpRequest) -> List[ThemeWithLessonsOut]:
-    themes = Theme.objects.filter(is_published=True).prefetch_related(
-        Prefetch("lessons", queryset=Lesson.objects.filter(is_published=True))
-    )
-    return list(themes)
-
-
-@curriculum_router.get(
-    "with-progress",
-    response=List[ThemeWithProgressOut],
-    summary="Get curriculum overview with user progress",
-)
-@paginate()
-def get_curriculum_with_progress(
+def get_curriculum(
     request: HttpRequest,
-    language_level: Optional[LanguageLevel] = None,
+    sort: ThemeSortOption = ThemeSortOption.MOST_PROGRESS,
     hide_completed: bool = False,
-) -> List[ThemeWithProgressOut]:
-    # TODO: Should come from auth
-    learner = Learner.objects.first()
-
-    lessons_qs = Lesson.objects.filter(is_published=True)
-    if language_level:
-        lessons_qs = filter_by_language_level(lessons_qs, language_level)
-    if hide_completed:
-        lessons_qs = exclude_completed_lessons(lessons_qs, learner)
-
-    lessons_qs = (
-        lessons_qs.prefetch_related(
-            Prefetch(
-                "progress",
-                queryset=LessonProgress.objects.filter(learner=learner),
-                to_attr="user_progress",
-            )
-        )
-        .annotate(
-            sort_order=Case(
-                When(
-                    pk__in=LessonProgress.objects.filter(
-                        learner=learner, completed=True
-                    ).values("lesson_id"),
-                    then=Value(0),
-                ),
-                When(
-                    pk__in=LessonProgress.objects.filter(
-                        learner=learner, progress__gt=0
-                    ).values("lesson_id"),
-                    then=Value(1),
-                ),
-                default=Value(2),
-                output_field=IntegerField(),
-            )
-        )
-        .order_by("sort_order", "order")
-    )
-
-    themes = Theme.objects.filter(is_published=True).prefetch_related(
-        Prefetch(
-            "progress",
-            queryset=ThemeProgress.objects.filter(learner=learner),
-            to_attr="user_progress",
+) -> QuerySet[Theme]:
+    user = cast("User", request.user)
+    qs = Theme.objects.filter(is_published=True).annotate(
+        completed_lessons_count=Count(
+            "lessons",
+            filter=Q(lessons__is_published=True)
+            & Q(
+                lessons__progress__learner=user.learner,
+                lessons__progress__completed=True,
+            ),
+            distinct=True,
         ),
-        Prefetch("lessons", queryset=lessons_qs),
+        total_lessons_count=Count(
+            "lessons", filter=Q(lessons__is_published=True), distinct=True
+        ),
     )
 
-    return list(themes)
+    if hide_completed:
+        qs = qs.exclude(completed_lessons_count=F("total_lessons_count"))
 
-
-@curriculum_router.get(
-    "themes",
-    response=List[ThemeOut],
-    summary="Get all themes",
-)
-@paginate()
-def get_themes(request: HttpRequest) -> QuerySet[Theme]:
-    return Theme.objects.filter(is_published=True)
+    return _apply_theme_sort(qs, sort)
 
 
 @curriculum_router.get(
     "themes/{theme_id}/lessons",
-    response=List[LessonOut],
+    response=ThemeWithLessonsOut,
     summary="Get lessons for a specific theme",
 )
-@paginate()
-def get_theme_lessons(request: HttpRequest, theme_id: int) -> QuerySet[Lesson]:
-    theme = get_object_or_404(Theme, id=theme_id, is_published=True)
-    return theme.lessons.filter(is_published=True)
+def get_theme_lessons(request: HttpRequest, theme_id: int) -> Theme:
+    user = cast("User", request.user)
+    theme = get_object_or_404(
+        Theme.objects.prefetch_related(
+            Prefetch(
+                "lessons",
+                queryset=Lesson.objects.filter(is_published=True)
+                .order_by("language_level", "order")
+                .prefetch_related(
+                    Prefetch(
+                        "progress",
+                        queryset=LessonProgress.objects.filter(
+                            learner=user.learner
+                        ),
+                        to_attr="user_progress",
+                    )
+                ),
+            )
+        ),
+        id=theme_id,
+        is_published=True,
+    )
+    return theme
 
 
 @curriculum_router.get(
@@ -169,49 +155,42 @@ def get_lesson_detail(request: HttpRequest, lesson_id: int) -> Lesson:
 
 
 @curriculum_router.get(
-    "lessons/search",
-    response=List[LessonSearchOut],
-    summary="Search lessons by title or description",
+    "themes/search",
+    response=List[ThemeWithCountOut],
+    summary="Search themes by title or description",
 )
 @paginate()
-def search_lessons(
+def search_themes(
     request: HttpRequest,
     q: str,
-    language_level: Optional[LanguageLevel] = None,
+    sort: ThemeSortOption = ThemeSortOption.MOST_PROGRESS,
     hide_completed: bool = False,
-) -> List[LessonSearchOut]:
-    # TODO: Should come from auth
-    learner = Learner.objects.first()
-
+) -> QuerySet[Theme]:
+    user = cast("User", request.user)
     q = q.strip()
 
-    lessons = (
-        Lesson.objects.filter(is_published=True)
+    qs = (
+        Theme.objects.filter(is_published=True)
         .filter(
             models.Q(title__icontains=q) | models.Q(description__icontains=q)
         )
         .annotate(
-            relevance=Case(
-                When(title__icontains=q, then=Value(2)),
-                When(description__icontains=q, then=Value(1)),
-                default=Value(0),
-                output_field=IntegerField(),
-            )
-        )
-        .order_by("-relevance", "title")
-        .select_related("theme")
-        .prefetch_related(
-            Prefetch(
-                "progress",
-                queryset=LessonProgress.objects.filter(learner=learner),
-                to_attr="user_progress",
-            )
+            completed_lessons_count=Count(
+                "lessons",
+                filter=Q(lessons__is_published=True)
+                & Q(
+                    lessons__progress__learner=user.learner,
+                    lessons__progress__completed=True,
+                ),
+                distinct=True,
+            ),
+            total_lessons_count=Count(
+                "lessons", filter=Q(lessons__is_published=True), distinct=True
+            ),
         )
     )
 
-    if language_level:
-        lessons = filter_by_language_level(lessons, language_level)
     if hide_completed:
-        lessons = exclude_completed_lessons(lessons, learner)
+        qs = qs.exclude(completed_lessons_count=F("total_lessons_count"))
 
-    return list(lessons)
+    return _apply_theme_sort(qs, sort)

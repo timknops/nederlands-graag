@@ -1,12 +1,13 @@
 import type { FormEvent } from 'react';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getCurrentUser, loginUser } from '../api/user';
 import { GoogleAuthButton } from '~/components/GoogleAuthButton';
 
 export default function LoginPage() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -14,11 +15,13 @@ export default function LoginPage() {
   const loginMutation = useMutation({
     mutationFn: () => loginUser(username, password),
     onSuccess: async () => {
+      queryClient.clear();
       await queryClient.fetchQuery({
         queryKey: ['currentUser'],
         queryFn: getCurrentUser,
         retry: false,
       });
+      navigate('/onboarding', { replace: true });
     },
   });
 
