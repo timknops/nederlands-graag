@@ -21,7 +21,7 @@ export default function LoginPage() {
         queryFn: getCurrentUser,
         retry: false,
       });
-      navigate('/curriculum', { replace: true });
+      navigate('/onboarding', { replace: true });
     },
   });
 

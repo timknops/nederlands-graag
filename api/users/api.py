@@ -170,6 +170,7 @@ def onboarding(
         # Update user fields
         user.native_language = data.native_language
         user.interface_language = data.interface_language
+        user.onboarding_completed = True
         user.save()
 
         # Update learner fields
@@ -267,3 +268,10 @@ def signup_user(request: HttpRequest, payload: SignupIn) -> dict[str, object]:
 
     auth_login(request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
     return {"detail": "ok", "username": user.get_username()}
+
+
+@auth_router.get("/onboarding/status")
+def onboarding_status(request: HttpRequest) -> dict[str, bool]:
+    return {
+        "completed": bool(getattr(request.user, "onboarding_completed", False))
+    }

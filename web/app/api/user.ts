@@ -25,3 +25,9 @@ export async function getCurrentUser() {
 export async function logoutUser() {
   return apiFetch<{ detail: string }>('/auth/logout', { method: 'POST' });
 }
+export async function getOnboardingStatus() {
+  return apiFetch<{ completed: boolean }>('/auth/onboarding/status', {
+    method: 'GET',
+    credentials: 'include',
+  });
+}

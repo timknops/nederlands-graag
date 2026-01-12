@@ -24,7 +24,7 @@ export default function RegisterPage() {
         retry: false,
       });
 
-      navigate('/curriculum', { replace: true });
+      navigate('/onboarding', { replace: true });
     },
   });
 
