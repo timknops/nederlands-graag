@@ -8,7 +8,7 @@ function LessonOverviewSkeleton() {
     <>
       <div className="mt-10 mr-auto ml-auto flex max-w-9/10 flex-col">
         <div className="flex flex-col p-2">
-          <div className="">
+          <div>
             <div className="skeleton skeleton-text mb-2 text-3xl font-bold">Fetching Theme Title</div>
             <div className="flex">
               <div className="skeleton skeleton-text text-2xl font-semibold">Fetching Lesson Title</div>
@@ -33,19 +33,19 @@ function LessonOverviewSkeleton() {
 }
 
 export default function LessonOverview() {
-  const { lesson_id } = useParams();
-  const lessonId = Number(lesson_id);
+  const { lessonId } = useParams();
+  const id = Number(lessonId);
   // useQuery wants to be called before anything is returned (including early conditional returns)
   //  so we check here and disable the query if it's incorrect
-  const isValidLessonId = Number.isInteger(lessonId) && lessonId > 0;
+  const isValidLessonId = Number.isInteger(id) && id > 0;
 
   const {
     data: lesson,
     isLoading,
     error,
   } = useQuery({
-    queryFn: () => curriculumApi.getLessonDetail(lessonId),
-    queryKey: ['lesson', lessonId],
+    queryFn: () => curriculumApi.getLessonDetail(id),
+    queryKey: ['lesson', id],
     enabled: isValidLessonId,
   });
 
@@ -101,12 +101,11 @@ export default function LessonOverview() {
                 src={`https://picsum.photos/seed/${lesson.id}/1280/720`}
               />
             </div>
-            <Link
-              to={`/curriculum/lessons/${lesson.id}/questions`}
-              className="btn btn-lg w-fit bg-gray-300 p-3 text-3xl font-semibold"
-            >
-              {lesson.progress <= 0 ? 'Start' : 'Continue'}
-            </Link>
+            <div>
+              <Link to={`/curriculum/lessons/${lesson.id}/questions`} className="btn btn-lg btn-primary">
+                {lesson.progress <= 0 ? 'Start' : 'Continue'}
+              </Link>
+            </div>
           </div>
         </div>
       </>
