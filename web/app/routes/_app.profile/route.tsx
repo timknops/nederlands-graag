@@ -172,7 +172,7 @@ const ProfilePage: React.FC = () => {
 
   if (meLoading || profileLoading) {
     return (
-      <div className="bg-base-200 flex min-h-screen items-center justify-center">
+      <div className="flex flex-1 items-center justify-center">
         <span className="loading loading-spinner loading-lg" />
       </div>
     );
@@ -184,7 +184,7 @@ const ProfilePage: React.FC = () => {
 
   if (meErrorMessage || profileErrorMessage || !me || !profile || !form) {
     return (
-      <div className="bg-base-200 flex min-h-screen items-center justify-center">
+      <div className="flex flex-1 items-center justify-center">
         <div className="alert alert-error max-w-md">
           <span>{meErrorMessage || profileErrorMessage || 'Profile not found.'}</span>
         </div>
@@ -196,7 +196,7 @@ const ProfilePage: React.FC = () => {
   const canSave = hasChanges && !hasValidationErrors && !saveMutation.isPending;
 
   return (
-    <div className="bg-base-200 flex min-h-screen justify-center p-8">
+    <div className="flex flex-1 justify-center">
       <div className="grid w-full max-w-6xl grid-cols-1 gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
         <ProfileSidebar
           profile={form}
@@ -207,7 +207,7 @@ const ProfilePage: React.FC = () => {
           onToggleNotifications={setNotificationsMuted}
         />
 
-        <main className="card bg-base-100 shadow-md">
+        <main className="card bg-base-200 ring-base-300 ring-2">
           <div className="card-body">
             {saveErrorMessage && (
               <div className="alert alert-error mb-4">

@@ -12,7 +12,7 @@ const ProgressTab: React.FC<Props> = ({ completedLessons }) => {
       <h2 className="mb-2 text-lg font-semibold">Profile progress</h2>
 
       {/* Completed lessons */}
-      <div className="card bg-base-200 shadow-sm">
+      <div className="card bg-base-100 ring-base-300 ring-2">
         <div className="card-body py-4">
           <h3 className="mb-2 text-sm font-semibold">Completed lessons</h3>
           {completedLessons.length === 0 ? (
@@ -34,7 +34,7 @@ const ProgressTab: React.FC<Props> = ({ completedLessons }) => {
       </div>
 
       {/* Badges */}
-      <div className="card bg-base-200 shadow-sm">
+      <div className="card bg-base-100 ring-base-300 ring-2">
         <div className="card-body py-4">
           <h3 className="mb-2 text-sm font-semibold">Badges</h3>
           <p className="text-sm opacity-70">
