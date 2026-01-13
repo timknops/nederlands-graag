@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
 from .models import Lesson, LessonProgress, Theme
 from .schemas import (
+    LessonDetailOut,
     ThemeWithCountOut,
     ThemeWithLessonsOut,
 )
@@ -128,6 +129,29 @@ def get_theme_lessons(request: HttpRequest, theme_id: int) -> Theme:
         is_published=True,
     )
     return theme
+
+
+@curriculum_router.get(
+    "lessons/{lesson_id}",
+    response=LessonDetailOut,
+    summary="Get a single lesson and it's details with progress",
+)
+def get_lesson_detail(request: HttpRequest, lesson_id: int) -> Lesson:
+    learner = request.user.learner if request.user.is_authenticated else None
+
+    lesson_qs = (
+        Lesson.objects.filter(is_published=True)
+        .select_related("theme")
+        .prefetch_related(
+            Prefetch(
+                "progress",
+                queryset=LessonProgress.objects.filter(learner=learner),
+                to_attr="user_progress",
+            )
+        )
+    )
+
+    return get_object_or_404(lesson_qs, id=lesson_id)
 
 
 @curriculum_router.get(

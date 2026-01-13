@@ -62,3 +62,17 @@ class ThemeWithLessonsOut(ThemeOut):
     @staticmethod
     def resolve_lessons(obj: Theme) -> list[Lesson]:
         return obj.lessons.all()
+
+
+class LessonDetailOut(LessonOut):
+    theme: ThemeOut
+    progress: int
+    completed: bool
+
+    @staticmethod
+    def resolve_progress(obj: Lesson) -> int:
+        return obj.get_progress()
+
+    @staticmethod
+    def resolve_completed(obj: Lesson) -> bool:
+        return obj.get_completed()

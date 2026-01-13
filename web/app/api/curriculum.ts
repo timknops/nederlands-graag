@@ -1,5 +1,5 @@
 import { apiFetch } from '~/lib/api';
-import type { Lessons, Themes, ThemeSortOption } from '~/types/curriculum';
+import type { LessonDetail, Lessons, Themes, ThemeSortOption } from '~/types/curriculum';
 
 export interface ThemeFilters {
   sort?: ThemeSortOption;
@@ -42,4 +42,6 @@ export const curriculumApi = {
   getLessonsInTheme: (themeId: string) => {
     return apiFetch<Lessons>(`/curriculum/themes/${themeId}/lessons`);
   },
+
+  getLessonDetail: (lessonId: number) => apiFetch<LessonDetail>(`/curriculum/lessons/${lessonId}`),
 };
