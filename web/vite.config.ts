@@ -3,6 +3,13 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
 
-export default defineConfig({
-  plugins: [tailwindcss(), reactRouter(), tsconfigPaths()],
-});
+const isTest = process.env.NODE_ENV === 'test';
+
+export default defineConfig(() => ({
+  plugins: [tailwindcss(), !isTest && reactRouter(), tsconfigPaths()].filter(Boolean),
+  test: {
+    environment: 'jsdom',
+    setupFiles: './vitest.setup.ts',
+    globals: true,
+  },
+}));

@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("users", "0005_permission_teacher_emails"),
+        ("users", "0002_user_onboarding_completed"),
     ]
 
     operations = [

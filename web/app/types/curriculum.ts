@@ -22,6 +22,12 @@ export interface LessonWithProgress extends Lesson {
   completed: boolean;
 }
 
+export interface ThemeSummary {
+  id: number;
+  title: string;
+  description: string;
+}
+
 export interface Theme {
   id: number;
   title: string;
@@ -33,6 +39,12 @@ export interface Theme {
 export interface Themes {
   items: Theme[];
   count: number;
+}
+
+export interface LessonDetail extends Lesson {
+  theme: ThemeSummary;
+  progress: number;
+  completed: boolean;
 }
 
 export interface ThemeWithLessons {
