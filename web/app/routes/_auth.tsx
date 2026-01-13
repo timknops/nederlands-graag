@@ -1,13 +1,9 @@
 import { Navigate, Outlet } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { getCurrentUser } from '~/api/user';
+import { currentUserQueryOptions } from '~/api/user';
 
 export default function AuthLayout() {
-  const { data: me, isLoading } = useQuery({
-    queryKey: ['currentUser'],
-    queryFn: getCurrentUser,
-    retry: false,
-  });
+  const { data: me, isLoading } = useQuery(currentUserQueryOptions);
 
   if (isLoading)
     return (

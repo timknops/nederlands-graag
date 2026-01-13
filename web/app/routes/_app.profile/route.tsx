@@ -16,7 +16,7 @@ import ProfileForm from './ProfileForm';
 import ProgressTab from './ProgressTab';
 
 import { profileApi } from '~/api/profile';
-import { getCurrentUser } from '~/api/user';
+import { currentUserQueryOptions } from '~/api/user';
 
 const LANGUAGE_OPTIONS = [
   { value: 'en', label: 'English' },
@@ -34,15 +34,7 @@ const ProfilePage: React.FC = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [notificationsMuted, setNotificationsMuted] = useState(false);
 
-  const {
-    data: me,
-    isLoading: meLoading,
-    error: meError,
-  } = useQuery({
-    queryKey: ['currentUser'],
-    queryFn: getCurrentUser,
-    retry: false,
-  });
+  const { data: me, isLoading: meLoading, error: meError } = useQuery(currentUserQueryOptions);
 
   const validateUsername = (value: string): string => {
     if (!value.trim()) return 'Username is required.';

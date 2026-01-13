@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useLocation, useMatches, useNavigate } from 'react-router';
-import { getCurrentUser, logoutUser } from '~/api/user';
+import { currentUserQueryOptions, logoutUser } from '~/api/user';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTitle } from '~/hooks/useDynamicTitle';
 
@@ -78,11 +78,7 @@ export default function AppShell() {
 
   const navigate = useNavigate();
 
-  const { data: me, isLoading } = useQuery({
-    queryKey: ['currentUser'],
-    queryFn: getCurrentUser,
-    retry: false,
-  });
+  const { data: me, isLoading } = useQuery(currentUserQueryOptions);
 
   const logoutMutation = useMutation({
     mutationFn: logoutUser,
