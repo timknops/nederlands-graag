@@ -1,0 +1,93 @@
+stages: [build]
+
+# ---------- BUILD met Kaniko ----------
+build-backend:
+  stage: build
+  tags: [hva]
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  variables:
+    DOCKER_CONFIG: /kaniko/.docker
+  before_script:
+    - mkdir -p /kaniko/.docker
+    - |
+      cat > /kaniko/.docker/config.json <<EOF
+      {"auths":{"${CI_REGISTRY}":{"username":"${CI_REGISTRY_USER}","password":"${CI_REGISTRY_PASSWORD}"}}}
+      EOF
+  script: |
+    /kaniko/executor \
+      --context "$CI_PROJECT_DIR/api" \
+      --dockerfile "$CI_PROJECT_DIR/api/Dockerfile" \
+      --destination "${CI_REGISTRY_IMAGE}/backend:${CI_COMMIT_SHORT_SHA}" \
+      --destination "${CI_REGISTRY_IMAGE}/backend:latest" \
+      --cache=true
+
+build-frontend:
+  stage: build
+  tags: [hva]
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  variables:
+    DOCKER_CONFIG: /kaniko/.docker
+  before_script:
+    - mkdir -p /kaniko/.docker
+    - |
+      cat > /kaniko/.docker/config.json <<EOF
+      {"auths":{"${CI_REGISTRY}":{"username":"${CI_REGISTRY_USER}","password":"${CI_REGISTRY_PASSWORD}"}}}
+      EOF
+  script: |
+    /kaniko/executor \
+      --context "$CI_PROJECT_DIR/web" \
+      --dockerfile "$CI_PROJECT_DIR/web/Dockerfile" \
+      --destination "${CI_REGISTRY_IMAGE}/frontend:${CI_COMMIT_SHORT_SHA}" \
+      --destination "${CI_REGISTRY_IMAGE}/frontend:latest" \
+      --cache=true
+
+
+
+
+# # ---------- DEPLOY met Terraform ----------
+# terraform-apply:
+#   stage: deploy
+#   tags:
+#     - hva
+#   image:
+#     name: hashicorp/terraform:1.7.5
+#     entrypoint: [""]
+#   needs: ["build-image"]
+#   variables:
+#     TF_VAR_registry_host:     "$CI_REGISTRY"
+#     TF_VAR_registry_username: "$DEPLOY_TOKEN_USER"
+#     TF_VAR_registry_password: "$DEPLOY_TOKEN_PASS"
+#     TF_VAR_image_url:         "$CI_REGISTRY_IMAGE:${CI_COMMIT_SHORT_SHA}"
+
+#   before_script:
+#     - test -n "$AWS_ACCESS_KEY_ID" || (echo "AWS_ACCESS_KEY_ID ontbreekt"; exit 1)
+#     - test -n "$AWS_SECRET_ACCESS_KEY" || (echo "AWS_SECRET_ACCESS_KEY ontbreekt"; exit 1)
+#   script:
+#   - terraform -chdir=infra init -upgrade
+#   - terraform -chdir=infra apply -replace=aws_instance.web -auto-approve -input=false
+#   - terraform -chdir=infra output -raw url || true
+
+
+# terraform-destroy:
+#   stage: destroys
+#   tags: [hva]
+#   when: manual
+#   image:
+#     name: hashicorp/terraform:1.7.5
+#     entrypoint: [""]
+#   variables:
+#     TF_VAR_registry_host:     "$CI_REGISTRY"
+#     TF_VAR_registry_username: "$DEPLOY_TOKEN_USER"
+#     TF_VAR_registry_password: "$DEPLOY_TOKEN_PASS"
+#     TF_VAR_image_url:         "$CI_REGISTRY_IMAGE:${CI_COMMIT_SHORT_SHA}"
+
+#   before_script:
+#     - test -n "$AWS_ACCESS_KEY_ID" || (echo "AWS_ACCESS_KEY_ID ontbreekt"; exit 1)
+#     - test -n "$AWS_SECRET_ACCESS_KEY" || (echo "AWS_SECRET_ACCESS_KEY ontbreekt"; exit 1)
+#   script:
+#     - terraform -chdir=infra init -upgrade
+#     - terraform -chdir=infra destroy -auto-approve -input=false
