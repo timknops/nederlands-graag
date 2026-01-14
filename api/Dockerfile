@@ -16,7 +16,7 @@ RUN pip install -r requirements.txt
 # Zorg dat gunicorn in requirements staat!
 
 # app code
-COPY api/ .
+COPY . .
 
 ENTRYPOINT ["/usr/bin/tini","--"]
 CMD ["bash","-lc","exec gunicorn -b 0.0.0.0:${PORT:-8080} api:app"]
