@@ -1,0 +1,19 @@
+
+services:
+  backend:
+    platform: linux/amd64
+    image: uva-hva.gitlab.host:4567/se-specialization-2025-1-projects/tse2/nederlandsgraag_bugbusters/backend:latest
+    container_name: nlg-backend
+    env_file:
+      - api/.env
+    ports:
+      - "8000:8000"
+
+  frontend:
+    platform: linux/amd64
+    image: uva-hva.gitlab.host:4567/se-specialization-2025-1-projects/tse2/nederlandsgraag_bugbusters/frontend:latest
+    container_name: nlg-frontend
+    ports:
+      - "5713:5173"
+    depends_on:
+      - backend

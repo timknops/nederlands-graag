@@ -19,6 +19,6 @@ RUN pip install -r requirements.txt
 COPY . .
 
 ENTRYPOINT ["/usr/bin/tini","--"]
-CMD ["bash","-lc","exec gunicorn -b 0.0.0.0:${PORT:-8080} api:app"]
+CMD ["bash","-lc","python manage.py migrate && exec gunicorn nederlands_graag.wsgi:application -b 0.0.0.0:${PORT:-8080}"]
 
 EXPOSE 8080
