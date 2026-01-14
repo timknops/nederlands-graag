@@ -1,14 +1,10 @@
 import { Navigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { getCurrentUser, getOnboardingStatus } from '~/api/user';
+import { currentUserQueryOptions, getOnboardingStatus } from '~/api/user';
 import AppShell from '~/components/AppShell';
 
 export default function AppLayout() {
-  const { data: me, isLoading: meLoading } = useQuery({
-    queryKey: ['currentUser'],
-    queryFn: getCurrentUser,
-    retry: false,
-  });
+  const { data: me, isLoading: meLoading } = useQuery(currentUserQueryOptions);
 
   const { data: status, isLoading: statusLoading } = useQuery({
     queryKey: ['onboardingStatus'],

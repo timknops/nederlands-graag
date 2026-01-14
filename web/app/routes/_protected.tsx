@@ -1,15 +1,11 @@
 import { Navigate, useLocation, Outlet } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { getCurrentUser, getOnboardingStatus } from '~/api/user';
+import { currentUserQueryOptions, getOnboardingStatus } from '~/api/user';
 
 export default function ProtectedLayout() {
   const { pathname } = useLocation();
 
-  const { data: me, isLoading } = useQuery({
-    queryKey: ['currentUser'],
-    queryFn: getCurrentUser,
-    retry: false,
-  });
+  const { data: me, isLoading } = useQuery(currentUserQueryOptions);
 
   const { data: status, isLoading: statusLoading } = useQuery({
     queryKey: ['onboardingStatus'],
