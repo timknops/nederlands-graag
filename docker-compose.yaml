@@ -14,6 +14,6 @@ services:
     image: uva-hva.gitlab.host:4567/se-specialization-2025-1-projects/tse2/nederlandsgraag_bugbusters/frontend:latest
     container_name: nlg-frontend
     ports:
-      - "5713:5173"
+      - "5173:5173"
     depends_on:
       - backend
