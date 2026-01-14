@@ -1,5 +1,5 @@
 FROM python:3.12-slim
-WORKDIR /app
+WORKDIR /api
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -11,14 +11,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # deps
-COPY app/requirements.txt .
+COPY api/requirements.txt .
 RUN pip install -r requirements.txt
 # Zorg dat gunicorn in requirements staat!
 
 # app code
-COPY app/ .
+COPY api/ .
 
 ENTRYPOINT ["/usr/bin/tini","--"]
-CMD ["bash","-lc","exec gunicorn -b 0.0.0.0:${PORT:-8080} app:app"]
+CMD ["bash","-lc","exec gunicorn -b 0.0.0.0:${PORT:-8080} api:app"]
 
 EXPOSE 8080

@@ -1,8 +1,10 @@
-stages: [build]
+stages:
+  - build_backend
+  - build_frontend
 
 # ---------- BUILD met Kaniko ----------
 build-backend:
-  stage: build
+  stage: build_backend
   tags: [GitlabResearch]
   image:
     name: gcr.io/kaniko-project/executor:debug
@@ -24,7 +26,7 @@ build-backend:
       --cache=true
 
 build-frontend:
-  stage: build
+  stage: build_frontend
   tags: [GitlabResearch]
   image:
     name: gcr.io/kaniko-project/executor:debug
@@ -44,6 +46,7 @@ build-frontend:
       --destination "${CI_REGISTRY_IMAGE}/frontend:${CI_COMMIT_SHORT_SHA}" \
       --destination "${CI_REGISTRY_IMAGE}/frontend:latest" \
       --cache=true
+
 
 
 
