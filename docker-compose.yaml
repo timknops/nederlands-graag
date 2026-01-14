@@ -8,6 +8,10 @@ services:
       - api/.env
     ports:
       - "8000:8000"
+    command: >
+      bash -lc "python manage.py migrate
+      && python manage.py seed
+      && exec gunicorn nederlands_graag.wsgi:application -b 0.0.0.0:8000 --timeout 120"
 
   frontend:
     platform: linux/amd64

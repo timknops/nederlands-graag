@@ -18,6 +18,8 @@ RUN pip install -r requirements.txt
 # app code
 COPY . .
 
+RUN python3 manage.py collectstatic --noinput
+
 ENTRYPOINT ["/usr/bin/tini","--"]
 CMD ["bash","-lc","python manage.py migrate && exec gunicorn nederlands_graag.wsgi:application -b 0.0.0.0:${PORT:-8000}"]
 
