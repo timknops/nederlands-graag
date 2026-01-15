@@ -4,6 +4,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { questionApi } from '~/api/question';
 import type { ApiQuestion, SubmitResponse } from '~/types/question';
 import QuestionCard from './QuestionCard';
+import ExplanationCard from './ExplanationCard';
 
 type MaybeHttpError = { status?: number };
 
@@ -119,18 +120,22 @@ export default function LessonQuestionsPage() {
   // Page wrapper only in the route (not in the card)
   return (
     <div className="bg-base-100 flex min-h-screen items-start justify-center p-8">
-      <QuestionCard
-        lessonId={lessonId!}
-        question={question}
-        selectedOptionId={selectedOptionId}
-        submitted={submitted}
-        isCorrect={isCorrect}
-        correctOptionId={correctOptionId}
-        isSubmitting={isSubmitting}
-        onSelect={onSelect}
-        onSubmit={onSubmit}
-        onNext={onNext}
-      />
+      {question.kind == 'mcq' ? (
+        <QuestionCard
+          lessonId={lessonId!}
+          question={question}
+          selectedOptionId={selectedOptionId}
+          submitted={submitted}
+          isCorrect={isCorrect}
+          correctOptionId={correctOptionId}
+          isSubmitting={isSubmitting}
+          onSelect={onSelect}
+          onSubmit={onSubmit}
+          onNext={onNext}
+        />
+      ) : (
+        <ExplanationCard question={question} onNext={onNext} />
+      )}
     </div>
   );
 }

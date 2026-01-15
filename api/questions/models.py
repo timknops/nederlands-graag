@@ -6,6 +6,7 @@ class Question(models.Model):
 
     class Kind(models.TextChoices):
         MCQ = "mcq", "Multiple choice"
+        EXP = "exp", "Explanation"
 
     lesson = models.ForeignKey(
         "curriculum.Lesson",

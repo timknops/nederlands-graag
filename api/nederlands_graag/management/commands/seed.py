@@ -96,12 +96,24 @@ class Command(BaseCommand):
 
             # build Question objects for this lesson
             questions_to_create: List[Question] = []
+
+            # Add an Explanation question at the start
+            exp_q = Question(
+                lesson=lesson,
+                text=fake.paragraph(nb_sentences=3),
+                kind=Question.Kind.EXP,
+                order=max_order + 1,
+                is_active=True,
+            )
+            questions_to_create.append(exp_q)
+
+            # Add multiple choice questions
             for i in range(QUESTIONS_PER_PUBLISHED_LESSON):
                 q = Question(
                     lesson=lesson,
                     text=fake.sentence(nb_words=6).rstrip("."),
                     kind=Question.Kind.MCQ,
-                    order=max_order + i + 1,
+                    order=max_order + i + 2,
                     is_active=True,
                 )
                 questions_to_create.append(q)
@@ -111,11 +123,13 @@ class Command(BaseCommand):
 
             created_questions = list(
                 Question.objects.filter(lesson=lesson).order_by("order")
-            )[-QUESTIONS_PER_PUBLISHED_LESSON:]
+            )[-(QUESTIONS_PER_PUBLISHED_LESSON + 1) :]
 
-            # build AnswerOption objects for created questions
+            # build AnswerOption objects for created MCQ question only (no EXP)
             options_to_create: List[AnswerOption] = []
             for q in created_questions:
+                if q.kind != Question.Kind.MCQ:
+                    continue
                 num_options = random.choice([3, 4])
                 correct_index = random.randrange(num_options)
                 for opt_i in range(num_options):
