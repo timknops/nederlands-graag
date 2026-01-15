@@ -17,6 +17,7 @@ from django.core.management.base import BaseCommand
 from django.db.models import Max
 from faker import Faker
 from questions.models import AnswerOption, Question, UserQuestionAttempt
+from teaching.models import PermissionStatus, Teacher, TeacherPermission
 from users.factories import AdminFactory, LearnerFactory, PermissionFactory
 from users.models import Learner, User
 
@@ -28,6 +29,7 @@ LESSONS_PER_THEME_MIN = 5
 LESSONS_PER_THEME_MAX = 30
 UNPUBLISHED_LESSONS_PER_THEME = 2
 NUM_LEARNERS = 3
+NUM_TEACHERS = 2
 QUESTIONS_PER_PUBLISHED_LESSON = 2
 
 fake = Faker()
@@ -133,13 +135,15 @@ class Command(BaseCommand):
 
         learners = self._create_learners()
         self._create_progress(learners, themes, lessons)
+        teachers = self._create_teachers(learners)
 
         self.stdout.write(
             self.style.SUCCESS(
                 "Created "
                 f"{len(themes)} themes, "
                 f"{len(lessons)} lessons, "
-                f"{len(learners)} learners with progress"
+                f"{len(learners)} learners with progress, "
+                f"{len(teachers)} teachers"
             )
         )
 
@@ -185,6 +189,10 @@ class Command(BaseCommand):
 
     def _clear_data(self) -> None:
         self.stdout.write("Clearing existing data...")
+
+        # Teaching
+        TeacherPermission.objects.all().delete()
+        Teacher.objects.all().delete()
 
         # Users
         User.objects.all().delete()
@@ -337,3 +345,49 @@ class Command(BaseCommand):
                             )
 
         LessonProgress.objects.bulk_create(progress_records)
+
+    def _create_teachers(self, learners: list[Learner]) -> list[Teacher]:
+        self.stdout.write(f"Creating {NUM_TEACHERS} teachers...")
+        teachers = []
+
+        for i in range(NUM_TEACHERS):
+            username = f"teacher{i + 1}"
+            email = f"teacher{i + 1}@example.com"
+
+            # Check if teacher user already exists
+            if User.objects.filter(username=username).exists():
+                self.stdout.write(f"Teacher '{username}' already exists")
+                teacher = Teacher.objects.get(email=email)
+                teachers.append(teacher)
+                continue
+
+            # Create teacher user with known password for testing
+            teacher_user = User.objects.create_user(
+                username=username,
+                email=email,
+                password="password",
+                role=User.UserRole.TEACHER,
+            )
+            # Also create learner profile so they can use the app
+            Learner.objects.create(user=teacher_user, language_level="A1")
+
+            teacher = Teacher.objects.create(
+                user=teacher_user,
+                email=email,
+            )
+            teachers.append(teacher)
+
+            # teacher1 gets permission to ALL learners for easy testing
+            # other teachers get random permissions
+            for learner in learners:
+                if i == 0 or random.random() < 0.7:
+                    TeacherPermission.objects.create(
+                        teacher=teacher,
+                        learner=learner,
+                        status=PermissionStatus.GRANTED,
+                    )
+
+        self.stdout.write(
+            f"Created {NUM_TEACHERS} teachers (login: teacher1/password)"
+        )
+        return teachers

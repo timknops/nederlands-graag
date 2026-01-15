@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "users",
     "curriculum",
     "questions",
+    "teaching",
     "django.contrib.sites",
     "allauth",
     "allauth.account",
