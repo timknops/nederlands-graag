@@ -193,12 +193,13 @@ def login_user(
 
     # Validate user has the requested role
     requested_role = data.role.value
-    if requested_role == "teacher":
-        if not Teacher.objects.filter(user=user).exists():
-            raise HttpError(403, "User does not have a teacher account")
-    elif requested_role == "learner":
-        if not Learner.objects.filter(user=user).exists():
-            raise HttpError(403, "User does not have a learner account")
+    has_role = (
+        Teacher.objects.filter(user=user).exists()
+        if requested_role == "teacher"
+        else Learner.objects.filter(user=user).exists()
+    )
+    if not has_role:
+        raise HttpError(403, f"User does not have a {requested_role} account")
 
     auth_login(request, user)
 
