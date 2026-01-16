@@ -23,7 +23,6 @@ export default function AppLayout() {
 
   if (!me) return <Navigate to="/login" replace />;
 
-  // Teachers can't access learner pages
   if (me.active_role === 'teacher') {
     return <Navigate to="/teacher/dashboard" replace />;
   }

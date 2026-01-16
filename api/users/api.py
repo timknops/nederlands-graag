@@ -191,7 +191,6 @@ def login_user(
     if user is None:
         raise HttpError(401, "Invalid credentials")
 
-    # Validate user has the requested role
     requested_role = data.role.value
     has_role = (
         Teacher.objects.filter(user=user).exists()
@@ -203,7 +202,6 @@ def login_user(
 
     auth_login(request, user)
 
-    # Store active role in session
     request.session["active_role"] = requested_role
 
     return 200, {"detail": "ok"}
@@ -226,14 +224,12 @@ def me(request: HttpRequest) -> UserOut:
     email = getattr(request.user, "email", "")
     learner = Learner.objects.filter(user=request.user).first()
 
-    # Determine available roles
     available_roles = []
     if Learner.objects.filter(user=request.user).exists():
         available_roles.append("learner")
     if Teacher.objects.filter(user=request.user).exists():
         available_roles.append("teacher")
 
-    # Get active role from session (default to learner)
     active_role = request.session.get("active_role", "learner")
 
     return UserOut(
@@ -277,7 +273,6 @@ def signup_user(request: HttpRequest, payload: SignupIn) -> dict[str, object]:
                     language_level="A1",
                 )
             else:
-                # Check for existing teacher stub (from learner permission)
                 teacher_stub = Teacher.objects.filter(
                     email__iexact=email, user__isnull=True
                 ).first()

@@ -18,11 +18,9 @@ class SessionAuthLearner(SessionAuth):
         if user.is_staff or user.is_superuser:
             return None
 
-        # Check session role
         if request.session.get("active_role") != "learner":
             return None
 
-        # Verify user has learner profile
         if not Learner.objects.filter(user=user).exists():
             return None
 
@@ -37,11 +35,9 @@ class SessionAuthTeacher(SessionAuth):
         if not user.is_authenticated:
             return None
 
-        # Check session role
         if request.session.get("active_role") != "teacher":
             return None
 
-        # Verify user has teacher profile
         if not Teacher.objects.filter(user=user).exists():
             return None
 
