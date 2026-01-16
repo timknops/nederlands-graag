@@ -21,18 +21,31 @@ class QuestionOut(ModelSchema):
         fields = ["id", "text", "kind", "order", "is_active"]
 
     @staticmethod
-    def resolve_options(obj: Question) -> List[AnswerOption]:
+    def resolve_options(obj: Question):
+        if obj.kind != Question.Kind.MCQ:
+            return []
         return list(obj.options.all().order_by("order"))
 
 
 class SubmitAnswerIn(Schema):
     selected_option_id: Optional[int] = None
+    written_answer: Optional[str] = None
+
+
+class SpellingIssueOut(Schema):
+    offset: int
+    length: int
+    message: str
+    replacements: List[str]
 
 
 class SubmitAnswerOut(Schema):
-    is_correct: bool
+    is_correct: Optional[bool]
     correct_option_id: Optional[int] = None
     attempt_id: int
+
+    spelling_feedback: Optional[List[SpellingIssueOut]] = None
+    reference_text: Optional[str] = None
 
 
 # Use a plain Schema for attempts so the response contains FK ids
@@ -41,5 +54,6 @@ class UserQuestionAttemptOut(Schema):
     learner_id: int
     question_id: int
     selected_option_id: Optional[int]
-    is_correct: bool
+    written_answer: Optional[str]
+    is_correct: Optional[bool]
     created_at: datetime

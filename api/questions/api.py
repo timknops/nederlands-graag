@@ -1,5 +1,6 @@
 from typing import List, cast
 
+import language_tool_python
 from curriculum.models import Lesson
 from django.db import IntegrityError
 from django.db.models import QuerySet
@@ -10,9 +11,16 @@ from ninja.errors import HttpError
 from users.models import Learner
 
 from .models import AnswerOption, Question, UserQuestionAttempt
-from .schemas import QuestionOut, SubmitAnswerIn, SubmitAnswerOut
+from .schemas import (
+    QuestionOut,
+    SpellingIssueOut,
+    SubmitAnswerIn,
+    SubmitAnswerOut,
+)
 
 questions_router = Router(tags=["questions"])
+
+spell_tool = language_tool_python.LanguageTool("nl-NL")
 
 
 def _get_learner(request: HttpRequest) -> Learner:
@@ -95,22 +103,58 @@ def submit_answer(
     question = get_object_or_404(Question, id=question_id)
 
     selected_option = None
-    if payload.selected_option_id is not None:
+    written_answer = None
+    correct_option_id = None
+    spelling_feedback = None
+    reference_text = None
+    is_correct = None
+
+    # -- MCQ --
+    if question.kind == Question.Kind.MCQ:
+        if payload.selected_option_id is None:
+            raise HttpError(400, "selected_option_id is required")
+
         selected_option = get_object_or_404(
             AnswerOption, id=payload.selected_option_id
         )
+
         if selected_option.question_id != question.id:
             raise HttpError(400, "Selected option does not belong to question")
 
-    correct_opt = question.options.filter(is_correct=True).first()
-    correct_option_id = correct_opt.id if correct_opt else None
-    is_correct = bool(selected_option and selected_option.is_correct)
+        correct_opt = question.options.filter(is_correct=True).first()
+        correct_option_id = correct_opt.id if correct_opt else None
+        is_correct = bool(selected_option and selected_option.is_correct)
+
+    # -- Writing --
+    elif question.kind == Question.Kind.WRITING:
+        if not payload.written_answer:
+            raise HttpError(400, "written_answer is required")
+
+        written_answer = payload.written_answer
+
+        matches = spell_tool.check(written_answer)
+        spelling_feedback = [
+            SpellingIssueOut(
+                offset=m.offset,
+                length=m.error_length,
+                message=m.message,
+                replacements=m.replacements,
+            )
+            for m in matches
+        ]
+
+        reference_text = (
+            question.writing_prompt.reference_text
+            if hasattr(question, "writing_prompt")
+            else None
+        )
 
     try:
         attempt = UserQuestionAttempt.objects.create(
             learner=learner,
             question=question,
             selected_option=selected_option,
+            written_answer=written_answer,
             is_correct=is_correct,
         )
     except IntegrityError:
@@ -121,4 +165,6 @@ def submit_answer(
         is_correct=is_correct,
         correct_option_id=correct_option_id,
         attempt_id=attempt.id,
+        spelling_feedback=spelling_feedback,
+        reference_text=reference_text,
     )

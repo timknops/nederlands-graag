@@ -6,6 +6,7 @@ class Question(models.Model):
 
     class Kind(models.TextChoices):
         MCQ = "mcq", "Multiple choice"
+        WRITING = "writing", "Writing"
 
     lesson = models.ForeignKey(
         "curriculum.Lesson",
@@ -56,6 +57,18 @@ class AnswerOption(models.Model):
         return self.text[:80]
 
 
+class WritingPrompt(models.Model):
+    """Prompts used by writing questions."""
+
+    question = models.OneToOneField(
+        Question, on_delete=models.CASCADE, related_name="writing_prompt"
+    )
+    reference_text = models.TextField(blank=True)
+
+    def __str__(self) -> str:
+        return f"Writing Prompt for Question {self.question.id}"
+
+
 class UserQuestionAttempt(models.Model):
     """Records learner attempts."""
 
@@ -70,7 +83,13 @@ class UserQuestionAttempt(models.Model):
     selected_option = models.ForeignKey(
         AnswerOption, null=True, blank=True, on_delete=models.SET_NULL
     )
-    is_correct = models.BooleanField()
+
+    written_answer = models.TextField(null=True, blank=True)
+
+    # For MCQ: whether the selected option was correct
+    # For Writing: whether the answer was marked correct
+    # (can be null if not graded yet)
+    is_correct = models.BooleanField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
