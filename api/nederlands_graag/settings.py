@@ -181,7 +181,7 @@ CSRF_COOKIE_HTTPONLY = False
 
 SOCIALACCOUNT_LOGIN_ON_GET = True
 
-LOGIN_REDIRECT_URL = "http://localhost:5173/onboarding"
+LOGIN_REDIRECT_URL = "http://localhost:5173/login"
 ACCOUNT_LOGOUT_REDIRECT_URL = "http://localhost:5173/"
 
 SOCIALACCOUNT_PROVIDERS = {

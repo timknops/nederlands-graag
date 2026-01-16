@@ -9,7 +9,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Prefetch
-from django.http import HttpRequest, JsonResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import ensure_csrf_cookie
 from ninja import Router
@@ -293,6 +293,7 @@ def signup_user(request: HttpRequest, payload: SignupIn) -> dict[str, object]:
         )
 
     auth_login(request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
+    request.session["active_role"] = role
     return {"detail": "ok", "username": user.get_username()}
 
 
@@ -301,3 +302,16 @@ def onboarding_status(request: HttpRequest) -> dict[str, bool]:
     return {
         "completed": bool(getattr(request.user, "onboarding_completed", False))
     }
+
+
+@auth_router.get("/social/google", auth=None)
+def google_oauth_redirect(request: HttpRequest) -> HttpResponse:
+    """Store role in session, then redirect to Google OAuth."""
+    from django.shortcuts import redirect
+
+    role = request.GET.get("role", "learner")
+    process = request.GET.get("process", "login")
+
+    request.session["oauth_role"] = role
+
+    return redirect(f"/api/v1/accounts/google/login/?process={process}")
