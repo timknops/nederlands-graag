@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { useQuery, useMutation } from '@tanstack/react-query';
+
 import { questionApi } from '~/api/question';
-import type { ApiQuestion, SubmitResponse } from '~/types/question';
+import type { ApiQuestion, SubmitResponse, SpellingIssue } from '~/types/question';
+
 import QuestionCard from './QuestionCard';
 
 type MaybeHttpError = { status?: number };
@@ -11,10 +13,18 @@ export default function LessonQuestionsPage() {
   const { lessonId } = useParams<{ lessonId: string }>();
   const navigate = useNavigate();
 
+  // MCQ state
   const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
+
+  // Writing state
+  const [writtenAnswer, setWrittenAnswer] = useState('');
+
+  // Shared state
   const [submitted, setSubmitted] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [correctOptionId, setCorrectOptionId] = useState<number | null>(null);
+  const [spellingFeedback, setSpellingFeedback] = useState<SpellingIssue[]>([]);
+  const [referenceText, setReferenceText] = useState<string | null>(null);
 
   const {
     data: question,
@@ -29,20 +39,30 @@ export default function LessonQuestionsPage() {
     retry: false,
   });
 
-  const mutation = useMutation<SubmitResponse, Error, number | null>({
-    mutationFn: async (selectedId) => {
+  const mutation = useMutation<SubmitResponse, Error>({
+    mutationFn: async () => {
       if (!question) throw new Error('No question loaded');
-      return questionApi.submitAnswer(question.id, selectedId);
+
+      if (question.kind === 'mcq') {
+        return questionApi.submitAnswer(question.id, {
+          selected_option_id: selectedOptionId!,
+        });
+      }
+
+      return questionApi.submitAnswer(question.id, {
+        written_answer: writtenAnswer,
+      });
     },
     onSuccess: (res) => {
-      setIsCorrect(Boolean(res.is_correct));
+      setIsCorrect(res.is_correct ?? null);
       setCorrectOptionId(res.correct_option_id ?? null);
+      setSpellingFeedback(res.spelling_feedback ?? []);
+      setReferenceText(res.reference_text ?? null);
       setSubmitted(true);
     },
   });
 
-  const mutationIsActive = ['loading', 'pending'].includes(String(mutation.status));
-  const isSubmitting = mutationIsActive || isFetching;
+  const isSubmitting = mutation.isPending || isFetching;
 
   const onSelect = (id: number) => {
     if (submitted || isSubmitting) return;
@@ -50,19 +70,24 @@ export default function LessonQuestionsPage() {
   };
 
   const onSubmit = () => {
-    if (isSubmitting || question == null) return;
-    mutation.mutate(selectedOptionId);
+    if (isSubmitting || !question) return;
+    mutation.mutate();
   };
 
   const onNext = async () => {
     const res = await refetch();
     if (res.data) {
       setSelectedOptionId(null);
+      setWrittenAnswer('');
       setSubmitted(false);
       setIsCorrect(null);
       setCorrectOptionId(null);
+      setSpellingFeedback([]);
+      setReferenceText(null);
     }
   };
+
+  /* ================= LOADING ================= */
 
   if (isLoading || isFetching) {
     return (
@@ -72,8 +97,11 @@ export default function LessonQuestionsPage() {
     );
   }
 
+  /* ================= ERRORS ================= */
+
   if (error) {
     const status = (error as unknown as MaybeHttpError).status;
+
     if (status === 404) {
       return (
         <div className="bg-base-100 flex min-h-screen items-start justify-center p-8">
@@ -116,16 +144,21 @@ export default function LessonQuestionsPage() {
 
   if (!question) return null;
 
-  // Page wrapper only in the route (not in the card)
+  /* ================= PAGE ================= */
+
   return (
     <div className="bg-base-100 flex min-h-screen items-start justify-center p-8">
       <QuestionCard
         lessonId={lessonId!}
         question={question}
         selectedOptionId={selectedOptionId}
+        writtenAnswer={writtenAnswer}
+        onWritingChange={setWrittenAnswer}
         submitted={submitted}
         isCorrect={isCorrect}
         correctOptionId={correctOptionId}
+        spellingFeedback={spellingFeedback}
+        referenceText={referenceText}
         isSubmitting={isSubmitting}
         onSelect={onSelect}
         onSubmit={onSubmit}
