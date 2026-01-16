@@ -104,7 +104,7 @@ class Command(BaseCommand):
             for i in range(QUESTIONS_PER_PUBLISHED_LESSON):
                 kind = random.choices(
                     [Question.Kind.MCQ, Question.Kind.WRITING],
-                    weights=[1, 3],  # 75% MCQ, 25% writing
+                    weights=[1, 1],  # 50% MCQ, 50% writing
                     k=1,
                 )[0]
 

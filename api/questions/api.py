@@ -1,6 +1,5 @@
 from typing import List, cast
 
-import language_tool_python
 from curriculum.models import Lesson
 from django.db import IntegrityError
 from django.db.models import QuerySet
@@ -10,21 +9,15 @@ from ninja import Router
 from ninja.errors import HttpError
 from users.models import Learner
 
-from .models import AnswerOption, Question, UserQuestionAttempt
-from .schemas import (
-    QuestionOut,
-    SpellingIssueOut,
-    SubmitAnswerIn,
-    SubmitAnswerOut,
-)
+from .models import Question, UserQuestionAttempt
+from .question_types.registry import QUESTION_TYPES
+from .schemas import QuestionOut, SubmitAnswerIn, SubmitAnswerOut
 
 questions_router = Router(tags=["questions"])
 
-spell_tool = language_tool_python.LanguageTool("nl-NL")
-
 
 def _get_learner(request: HttpRequest) -> Learner:
-    """Resolve a learner from the authenticated request user."""
+    """Resolve a learner from the authenticated request user"""
     user = getattr(request, "user", None)
     if not user or not getattr(user, "is_authenticated", False):
         raise HttpError(401, "Authentication required")
@@ -63,8 +56,10 @@ def get_next_unanswered(
         .prefetch_related("options")
         .first()
     )
+
     if not q:
         raise HttpError(404, "No available questions for this learner/lesson")
+
     return q
 
 
@@ -102,69 +97,33 @@ def submit_answer(
     learner = _get_learner(request)
     question = get_object_or_404(Question, id=question_id)
 
-    selected_option = None
-    written_answer = None
-    correct_option_id = None
-    spelling_feedback = None
-    reference_text = None
-    is_correct = None
+    # Find question_types for this question type
+    question_types = QUESTION_TYPES.get(cast(Question.Kind, question.kind))
+    if not question_types:
+        raise HttpError(400, "Unsupported question type")
 
-    # -- MCQ --
-    if question.kind == Question.Kind.MCQ:
-        if payload.selected_option_id is None:
-            raise HttpError(400, "selected_option_id is required")
+    # Let question_types validate input
+    question_types.validate(question=question, payload=payload)
 
-        selected_option = get_object_or_404(
-            AnswerOption, id=payload.selected_option_id
-        )
-
-        if selected_option.question_id != question.id:
-            raise HttpError(400, "Selected option does not belong to question")
-
-        correct_opt = question.options.filter(is_correct=True).first()
-        correct_option_id = correct_opt.id if correct_opt else None
-        is_correct = bool(selected_option and selected_option.is_correct)
-
-    # -- Writing --
-    elif question.kind == Question.Kind.WRITING:
-        if not payload.written_answer:
-            raise HttpError(400, "written_answer is required")
-
-        written_answer = payload.written_answer
-
-        matches = spell_tool.check(written_answer)
-        spelling_feedback = [
-            SpellingIssueOut(
-                offset=m.offset,
-                length=m.error_length,
-                message=m.message,
-                replacements=m.replacements,
-            )
-            for m in matches
-        ]
-
-        reference_text = (
-            question.writing_prompt.reference_text
-            if hasattr(question, "writing_prompt")
-            else None
-        )
+    # Let question_types process / grade answer
+    result = question_types.handle(question=question, payload=payload)
 
     try:
         attempt = UserQuestionAttempt.objects.create(
             learner=learner,
             question=question,
-            selected_option=selected_option,
-            written_answer=written_answer,
-            is_correct=is_correct,
+            selected_option=result.get("selected_option"),
+            written_answer=result.get("written_answer"),
+            is_correct=result.get("is_correct"),
         )
     except IntegrityError:
         # Another attempt for this learner/question already exists
         raise HttpError(409, "Question already attempted")
 
     return SubmitAnswerOut(
-        is_correct=is_correct,
-        correct_option_id=correct_option_id,
         attempt_id=attempt.id,
-        spelling_feedback=spelling_feedback,
-        reference_text=reference_text,
+        is_correct=result.get("is_correct"),
+        correct_option_id=result.get("correct_option_id"),
+        spelling_feedback=result.get("spelling_feedback"),
+        reference_text=result.get("reference_text"),
     )
