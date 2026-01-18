@@ -56,8 +56,7 @@ build-frontend:
 # ---------- DEPLOY met Terraform ----------
 terraform-apply:
   stage: deploy
-  tags:
-    - hva
+  tags: [GitlabResearch]
   image:
     name: hashicorp/terraform:1.7.5
     entrypoint: [""]
@@ -85,7 +84,7 @@ terraform-apply:
 
 terraform-destroy:
   stage: destroys
-  tags: [hva]
+  tags: [GitlabResearch]
   when: manual
   image:
     name: hashicorp/terraform:1.7.5
