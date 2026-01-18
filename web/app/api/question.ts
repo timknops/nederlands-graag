@@ -6,6 +6,10 @@ export const questionApi = {
     return apiFetch<ApiQuestion>(`/questions/lesson/${lessonId}/next`);
   },
 
+  getList: (lessonId: string) => {
+    return apiFetch<ApiQuestion[]>(`/questions/lesson/${lessonId}`);
+  },
+
   submitAnswer: (questionId: number, selectedOptionId: number | null) => {
     return apiFetch<SubmitResponse>(`/questions/${questionId}/submit`, {
       method: 'POST',

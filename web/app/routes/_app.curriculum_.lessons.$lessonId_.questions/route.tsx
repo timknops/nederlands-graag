@@ -29,6 +29,25 @@ export default function LessonQuestionsPage() {
     retry: false,
   });
 
+  const { data: allQuestions } = useQuery<ApiQuestion[], Error>({
+    queryKey: ['questions', 'list', lessonId],
+    queryFn: async () => questionApi.getList(lessonId!),
+    enabled: !!lessonId,
+    retry: false,
+  });
+
+  const totalQuestions = allQuestions?.length ?? 0;
+  const currentIndex =
+    totalQuestions > 0 && question
+      ? Math.max(
+          0,
+          allQuestions!.findIndex((q) => q.id === question.id)
+        )
+      : -1;
+
+  const progressPercent =
+    totalQuestions > 0 && currentIndex >= 0 ? Math.round((currentIndex / totalQuestions) * 100) : 0;
+
   const mutation = useMutation<SubmitResponse, Error, number | null>({
     mutationFn: async (selectedId) => {
       if (!question) throw new Error('No question loaded');
@@ -127,6 +146,7 @@ export default function LessonQuestionsPage() {
         isCorrect={isCorrect}
         correctOptionId={correctOptionId}
         isSubmitting={isSubmitting}
+        progressPercent={progressPercent}
         onSelect={onSelect}
         onSubmit={onSubmit}
         onNext={onNext}
