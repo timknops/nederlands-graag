@@ -193,7 +193,6 @@ web/.react-router/
 web/build/
 
 # Terraform
-.terraform/
 *.tfstate
 *.tfstate.*
 *.tfplan
