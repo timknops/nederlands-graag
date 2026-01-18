@@ -46,6 +46,14 @@ resource "aws_security_group" "app" {
     cidr_blocks = var.allow_http_cidr
   }
 
+  ingress {
+    description = "Backend API"
+    from_port   = 8000
+    to_port     = 8000
+    protocol    = "tcp"
+    cidr_blocks = var.allow_http_cidr
+  }
+
   dynamic "ingress" {
     for_each = length(var.allow_ssh_cidr) > 0 ? [1] : []
     content {
@@ -74,6 +82,15 @@ locals {
     backend_image     = var.backend_image
     backend_port      = var.backend_port
   })
+}
+resource "aws_eip" "app" {
+  domain = "vpc"
+  tags = { Name = "${var.name}-eip" }
+}
+
+resource "aws_eip_association" "app" {
+  instance_id   = aws_instance.app.id
+  allocation_id = aws_eip.app.id
 }
 
 resource "aws_instance" "app" {
