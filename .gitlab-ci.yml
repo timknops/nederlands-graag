@@ -67,7 +67,7 @@ terraform-apply:
     TF_VAR_registry_password: "$DEPLOY_TOKEN_PASS"
     TF_VAR_backend_image:     "${CI_REGISTRY_IMAGE}/backend:${CI_COMMIT_SHORT_SHA}"
     TF_VAR_frontend_image:    "${CI_REGISTRY_IMAGE}/frontend:${CI_COMMIT_SHORT_SHA}"
-    TF_VAR_aws_region:        "eu-west-1"
+    TF_VAR_aws_region:        "eu-central-1"
     TF_VAR_backend_port: "8000"
     TF_VAR_key_name: "$EC2_KEY_NAME"
 
@@ -101,7 +101,7 @@ terraform-destroy:
     TF_VAR_registry_password: "$DEPLOY_TOKEN_PASS"
     TF_VAR_backend_image:     "${CI_REGISTRY_IMAGE}/backend:${CI_COMMIT_SHORT_SHA}"
     TF_VAR_frontend_image:    "${CI_REGISTRY_IMAGE}/frontend:${CI_COMMIT_SHORT_SHA}"
-    TF_VAR_aws_region:        "eu-west-1"
+    TF_VAR_aws_region:        "eu-central-1"
     TF_VAR_backend_port: "8000"
   before_script:
     - test -n "$AWS_ACCESS_KEY_ID" || (echo "AWS_ACCESS_KEY_ID ontbreekt"; exit 1)
