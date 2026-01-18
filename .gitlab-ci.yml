@@ -1,6 +1,8 @@
 stages:
   - build_backend
   - build_frontend
+  - deploy
+  - destroys
 
 # ---------- BUILD met Kaniko ----------
 build-backend:
@@ -51,46 +53,54 @@ build-frontend:
 
 
 
-# # ---------- DEPLOY met Terraform ----------
-# terraform-apply:
-#   stage: deploy
-#   tags:
-#     - hva
-#   image:
-#     name: hashicorp/terraform:1.7.5
-#     entrypoint: [""]
-#   needs: ["build-image"]
-#   variables:
-#     TF_VAR_registry_host:     "$CI_REGISTRY"
-#     TF_VAR_registry_username: "$DEPLOY_TOKEN_USER"
-#     TF_VAR_registry_password: "$DEPLOY_TOKEN_PASS"
-#     TF_VAR_image_url:         "$CI_REGISTRY_IMAGE:${CI_COMMIT_SHORT_SHA}"
-
-#   before_script:
-#     - test -n "$AWS_ACCESS_KEY_ID" || (echo "AWS_ACCESS_KEY_ID ontbreekt"; exit 1)
-#     - test -n "$AWS_SECRET_ACCESS_KEY" || (echo "AWS_SECRET_ACCESS_KEY ontbreekt"; exit 1)
-#   script:
-#   - terraform -chdir=infra init -upgrade
-#   - terraform -chdir=infra apply -replace=aws_instance.web -auto-approve -input=false
-#   - terraform -chdir=infra output -raw url || true
+# ---------- DEPLOY met Terraform ----------
+terraform-apply:
+  stage: deploy
+  tags:
+    - hva
+  image:
+    name: hashicorp/terraform:1.7.5
+    entrypoint: [""]
+  needs: ["build-backend", "build-frontend"]
+  variables:
+    TF_VAR_registry_host:     "$CI_REGISTRY"
+    TF_VAR_registry_username: "$DEPLOY_TOKEN_USER"
+    TF_VAR_registry_password: "$DEPLOY_TOKEN_PASS"
+    TF_VAR_backend_image:     "${CI_REGISTRY_IMAGE}/backend:${CI_COMMIT_SHORT_SHA}"
+    TF_VAR_frontend_image:    "${CI_REGISTRY_IMAGE}/frontend:${CI_COMMIT_SHORT_SHA}"
+    TF_VAR_aws_region:        "eu-west-1"
+    TF_VAR_backend_port: "8000"
+    TF_VAR_key_name: "$EC2_KEY_NAME"
 
 
-# terraform-destroy:
-#   stage: destroys
-#   tags: [hva]
-#   when: manual
-#   image:
-#     name: hashicorp/terraform:1.7.5
-#     entrypoint: [""]
-#   variables:
-#     TF_VAR_registry_host:     "$CI_REGISTRY"
-#     TF_VAR_registry_username: "$DEPLOY_TOKEN_USER"
-#     TF_VAR_registry_password: "$DEPLOY_TOKEN_PASS"
-#     TF_VAR_image_url:         "$CI_REGISTRY_IMAGE:${CI_COMMIT_SHORT_SHA}"
+  before_script:
+    - test -n "$AWS_ACCESS_KEY_ID" || (echo "AWS_ACCESS_KEY_ID ontbreekt"; exit 1)
+    - test -n "$AWS_SECRET_ACCESS_KEY" || (echo "AWS_SECRET_ACCESS_KEY ontbreekt"; exit 1)
 
-#   before_script:
-#     - test -n "$AWS_ACCESS_KEY_ID" || (echo "AWS_ACCESS_KEY_ID ontbreekt"; exit 1)
-#     - test -n "$AWS_SECRET_ACCESS_KEY" || (echo "AWS_SECRET_ACCESS_KEY ontbreekt"; exit 1)
-#   script:
-#     - terraform -chdir=infra init -upgrade
-#     - terraform -chdir=infra destroy -auto-approve -input=false
+  script:
+  - terraform -chdir=infra/terraform/envs/dev init -upgrade
+  - terraform -chdir=infra/terraform/envs/dev apply -auto-approve -input=false
+  - terraform -chdir=infra/terraform/envs/dev output -raw url
+
+
+terraform-destroy:
+  stage: destroys
+  tags: [hva]
+  when: manual
+  image:
+    name: hashicorp/terraform:1.7.5
+    entrypoint: [""]
+  variables:
+    TF_VAR_registry_host:     "$CI_REGISTRY"
+    TF_VAR_registry_username: "$DEPLOY_TOKEN_USER"
+    TF_VAR_registry_password: "$DEPLOY_TOKEN_PASS"
+    TF_VAR_backend_image:     "${CI_REGISTRY_IMAGE}/backend:${CI_COMMIT_SHORT_SHA}"
+    TF_VAR_frontend_image:    "${CI_REGISTRY_IMAGE}/frontend:${CI_COMMIT_SHORT_SHA}"
+    TF_VAR_aws_region:        "eu-west-1"
+    TF_VAR_backend_port: "8000"
+  before_script:
+    - test -n "$AWS_ACCESS_KEY_ID" || (echo "AWS_ACCESS_KEY_ID ontbreekt"; exit 1)
+    - test -n "$AWS_SECRET_ACCESS_KEY" || (echo "AWS_SECRET_ACCESS_KEY ontbreekt"; exit 1)
+  script:
+    - terraform -chdir=infra/terraform/envs/dev init -upgrade
+    - terraform -chdir=infra/terraform/envs/dev destroy -auto-approve -input=false

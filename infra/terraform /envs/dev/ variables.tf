@@ -1,0 +1,41 @@
+variable "aws_region" {
+  type    = string
+  default = "eu-west-1"
+}
+
+variable "name" {
+  type    = string
+  default = "app-dev"
+}
+
+variable "instance_type" {
+  type    = string
+  default = "t3.micro"
+}
+
+variable "key_name" {
+  type    = string
+  default = null
+}
+
+variable "allow_http_cidr" {
+  type    = list(string)
+  default = ["0.0.0.0/0"]
+}
+
+variable "allow_ssh_cidr" {
+  type    = list(string)
+  default = []
+}
+
+variable "registry_host" { type = string }
+variable "registry_username" { type = string }
+variable "registry_password" { type = string }
+
+variable "frontend_image" { type = string }
+variable "backend_image" { type = string }
+
+variable "backend_port" {
+  type    = number
+  default = 8000
+}
