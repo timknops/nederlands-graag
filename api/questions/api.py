@@ -77,7 +77,8 @@ def list_lesson_questions(
     summary="Get learner grade for a lesson",
 )
 def lesson_grade(request: HttpRequest, lesson_id: int) -> LessonGradeOut:
-    learner = _get_learner(request)
+    user: User = request.auth  # type: ignore[attr-defined]
+    learner: Learner = user.learner
     lesson = get_object_or_404(Lesson, id=lesson_id)
 
     total_questions = Question.objects.filter(
