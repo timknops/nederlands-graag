@@ -31,7 +31,7 @@ ALLOWED_HOSTS: list[str] = [
     "localhost",
     "127.0.0.1",
     "0.0.0.0",
-    "18.158.97.142",
+    "3.78.17.39",
 ]
 
 
@@ -162,13 +162,13 @@ INTERNAL_IPS = [
 
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
-    "http://18.158.97.142",
+    "http://3.78.17.39",
 ]
 CORS_ALLOW_CREDENTIALS = True
 
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:5173",
-    "http://18.158.97.142",
+    "http://3.78.17.39",
 ]
 
 SITE_ID = 1
