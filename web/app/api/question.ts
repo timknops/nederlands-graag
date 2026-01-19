@@ -22,4 +22,10 @@ export const questionApi = {
       body: JSON.stringify(payload),
     });
   },
+
+  retakeLesson: (lessonId: string) => {
+    return apiFetch<{ detail: string }>(`/questions/lesson/${lessonId}/retake`, {
+      method: 'POST',
+    });
+  },
 };
