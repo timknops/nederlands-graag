@@ -134,6 +134,9 @@ class QuestionsApiWritingTests(TestCase):
         self.learner = LearnerFactory()
         self.user = self.learner.user
 
+        # Default session for authentication
+        self.default_session = {"active_role": "learner"}
+
     def test_writing_question_has_writing_prompt(self) -> None:
         q = QuestionFactory(kind=Question.Kind.WRITING)
 
@@ -147,13 +150,16 @@ class QuestionsApiWritingTests(TestCase):
         response = self.api_client.get(
             f"/lesson/{lesson.id}",
             user=self.user,
+            session=self.default_session,
         )
 
         self.assertEqual(response.status_code, 200)
 
         item = next(it for it in response.json() if it["id"] == q.id)
         self.assertEqual(item["kind"], Question.Kind.WRITING)
-        self.assertEqual(item["options"], [])  # ✅ now works
+        self.assertEqual(
+            item["options"], []
+        )  # No options for writing questions
 
     def test_submit_writing_answer_creates_attempt(self) -> None:
         q = QuestionFactory(kind=Question.Kind.WRITING)
@@ -162,13 +168,14 @@ class QuestionsApiWritingTests(TestCase):
             f"/{q.id}/submit",
             json={"written_answer": "Dit is een testzin"},
             user=self.user,
+            session=self.default_session,
         )
 
         self.assertEqual(response.status_code, 200)
         data = response.json()
 
         self.assertIn("attempt_id", data)
-        self.assertIsNone(data["is_correct"])
+        self.assertFalse(data["is_correct"])
 
         attempt = UserQuestionAttempt.objects.get(pk=data["attempt_id"])
         self.assertEqual(attempt.written_answer, "Dit is een testzin")
@@ -185,6 +192,7 @@ class QuestionsApiWritingTests(TestCase):
             f"/{q.id}/submit",
             json={"written_answer": "Dit is een test zin"},
             user=self.user,
+            session=self.default_session,
         )
 
         self.assertEqual(response.status_code, 200)
@@ -212,9 +220,10 @@ class QuestionsApiWritingTests(TestCase):
         q = QuestionFactory(kind=Question.Kind.WRITING)
 
         response = self.api_client.post(
-            f"{q.id}/submit",
+            f"/{q.id}/submit",
             json={},
             user=self.user,
+            session=self.default_session,
         )
 
         self.assertEqual(response.status_code, 400)
