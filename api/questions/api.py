@@ -1,4 +1,4 @@
-from typing import List, cast
+from typing import List
 
 from curriculum.models import Lesson
 from django.db import IntegrityError
@@ -7,28 +7,13 @@ from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
 from ninja import Router
 from ninja.errors import HttpError
-from users.models import Learner
+from users.auth import SessionAuthLearner
+from users.models import Learner, User
 
 from .models import AnswerOption, Question, UserQuestionAttempt
 from .schemas import QuestionOut, SubmitAnswerIn, SubmitAnswerOut
 
-questions_router = Router(tags=["questions"])
-
-
-def _get_learner(request: HttpRequest) -> Learner:
-    """Resolve a learner from the authenticated request user."""
-    user = getattr(request, "user", None)
-    if not user or not getattr(user, "is_authenticated", False):
-        raise HttpError(401, "Authentication required")
-
-    try:
-        learner = cast(Learner, user.learner)
-    except AttributeError:
-        raise HttpError(401, "Authentication required")
-    except Learner.DoesNotExist:
-        raise HttpError(404, "Learner not found")
-
-    return learner
+questions_router = Router(tags=["questions"], auth=SessionAuthLearner())
 
 
 @questions_router.get(
@@ -41,7 +26,8 @@ def get_next_unanswered(
     lesson_id: int,
 ) -> Question:
     """Return the next question that has not been answered yet."""
-    learner = _get_learner(request)
+    user: User = request.auth  # type: ignore[attr-defined]
+    learner: Learner = user.learner
     lesson = get_object_or_404(Lesson, id=lesson_id)
 
     attempted_ids = UserQuestionAttempt.objects.filter(
@@ -70,7 +56,7 @@ def list_lesson_questions(
     lesson_id: int,
 ) -> QuerySet[Question]:
     """List all questions in a lesson, ordered, with options included."""
-    _get_learner(request)  # auth check
+    # Auth handled by router
     lesson = get_object_or_404(Lesson, id=lesson_id)
 
     return (
@@ -91,7 +77,8 @@ def submit_answer(
     payload: SubmitAnswerIn,
 ) -> SubmitAnswerOut:
     """Record an attempt and return whether it was correct."""
-    learner = _get_learner(request)
+    user: User = request.auth  # type: ignore[attr-defined]
+    learner: Learner = user.learner
     question = get_object_or_404(Question, id=question_id)
 
     selected_option = None

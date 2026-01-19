@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import TYPE_CHECKING, List, cast
+from typing import List
 
 from django.db import models
 from django.db.models import (
@@ -17,9 +17,8 @@ from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
 from ninja import Router
 from ninja.pagination import paginate
-
-if TYPE_CHECKING:
-    from users.models import User
+from users.auth import SessionAuthLearner
+from users.models import User
 
 from .models import Lesson, LessonProgress, Theme
 from .schemas import (
@@ -39,7 +38,7 @@ class ThemeSortOption(str, Enum):
     ALPHABETICAL_DESC = "alphabetical_desc"
 
 
-curriculum_router = Router(tags=["curriculum"])
+curriculum_router = Router(tags=["curriculum"], auth=SessionAuthLearner())
 
 
 def _apply_theme_sort(
@@ -79,7 +78,7 @@ def get_curriculum(
     sort: ThemeSortOption = ThemeSortOption.MOST_PROGRESS,
     hide_completed: bool = False,
 ) -> QuerySet[Theme]:
-    user = cast("User", request.user)
+    user: User = request.auth  # type: ignore[attr-defined]
     qs = Theme.objects.filter(is_published=True).annotate(
         completed_lessons_count=Count(
             "lessons",
@@ -107,7 +106,7 @@ def get_curriculum(
     summary="Get lessons for a specific theme",
 )
 def get_theme_lessons(request: HttpRequest, theme_id: int) -> Theme:
-    user = cast("User", request.user)
+    user: User = request.auth  # type: ignore[attr-defined]
     theme = get_object_or_404(
         Theme.objects.prefetch_related(
             Prefetch(
@@ -137,7 +136,8 @@ def get_theme_lessons(request: HttpRequest, theme_id: int) -> Theme:
     summary="Get a single lesson and it's details with progress",
 )
 def get_lesson_detail(request: HttpRequest, lesson_id: int) -> Lesson:
-    learner = request.user.learner if request.user.is_authenticated else None
+    user: User = request.auth  # type: ignore[attr-defined]
+    learner = user.learner if user else None
 
     lesson_qs = (
         Lesson.objects.filter(is_published=True)
@@ -166,7 +166,7 @@ def search_themes(
     sort: ThemeSortOption = ThemeSortOption.MOST_PROGRESS,
     hide_completed: bool = False,
 ) -> QuerySet[Theme]:
-    user = cast("User", request.user)
+    user: User = request.auth  # type: ignore[attr-defined]
     q = q.strip()
 
     qs = (
