@@ -7,7 +7,10 @@ type QuestionCardProps = {
   lessonId: string;
   question: ApiQuestion;
 
+  // MCQ
   selectedOptionId: number | null;
+
+  // Writing
   writtenAnswer: string;
   onWritingChange: (value: string) => void;
 
@@ -18,6 +21,8 @@ type QuestionCardProps = {
   referenceText?: string | null;
 
   isSubmitting: boolean;
+  progressPercent?: number;
+
   onSelect: (id: number) => void;
   onSubmit: () => void;
   onNext: () => void;
@@ -51,6 +56,7 @@ export default function QuestionCard({
   spellingFeedback,
   referenceText,
   isSubmitting,
+  progressPercent = 0,
   onSelect,
   onSubmit,
   onNext,
@@ -64,6 +70,14 @@ export default function QuestionCard({
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 text-center">
+      {/* Progress */}
+      <progress
+        className="progress progress-primary w-full"
+        value={progressPercent}
+        max={100}
+        aria-label={`Progress ${progressPercent}%`}
+      />
+
       {/* Dynamic Title */}
       {information && <h1 className="text-3xl font-semibold tracking-tight">{information.title}</h1>}
 
@@ -74,7 +88,7 @@ export default function QuestionCard({
         </div>
       )}
 
-      {/* Question card */}
+      {/* Question Card */}
       <div className="card bg-base-100 text-left shadow-md">
         <div className="card-body space-y-6 p-8">
           {/* Question text */}

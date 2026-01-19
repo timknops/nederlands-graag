@@ -9,12 +9,14 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Prefetch
-from django.http import HttpRequest, JsonResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import ensure_csrf_cookie
 from ninja import Router
 from ninja.errors import HttpError
+from teaching.models import Teacher
 
+from .auth import SessionAuthLearner
 from .models import Learner, Permission, User
 from .schemas import (
     LearnerOut,
@@ -27,9 +29,9 @@ from .schemas import (
     UserProfileOut,
 )
 
-users_router = Router(tags=["users"])
+users_router = Router(tags=["users"], auth=SessionAuthLearner())
 auth_router = Router(tags=["auth"])
-profile_router = Router(tags=["profile"])
+profile_router = Router(tags=["profile"], auth=SessionAuthLearner())
 
 
 def _get_learner_with_progress(user_id: int) -> Learner:
@@ -47,16 +49,6 @@ def _get_learner_with_progress(user_id: int) -> Learner:
         )
     except Learner.DoesNotExist:
         raise HttpError(404, f"Learner for user {user_id} not found")
-
-
-def _require_learner_user(request: HttpRequest) -> User:
-    if not request.user.is_authenticated:
-        raise HttpError(401, "Not authenticated")
-
-    if request.user.is_staff or request.user.is_superuser:
-        raise HttpError(403, "Admins cannot use the learner app.")
-
-    return request.user
 
 
 def _get_learner_with_progress_by_user(user: User) -> Learner:
@@ -109,7 +101,7 @@ def _to_profile_schema(learner: Learner) -> UserProfileOut:
 
 @profile_router.get("/me", response=UserProfileOut)
 def get_my_profile(request: HttpRequest) -> UserProfileOut:
-    user = _require_learner_user(request)
+    user: User = request.auth  # type: ignore[attr-defined]
     learner = _get_learner_with_progress_by_user(user)
     return _to_profile_schema(learner)
 
@@ -119,7 +111,7 @@ def update_my_profile(
     request: HttpRequest,
     payload: UserProfileIn,
 ) -> UserProfileOut:
-    auth_user = _require_learner_user(request)
+    auth_user: User = request.auth  # type: ignore[attr-defined]
     learner = _get_learner_with_progress_by_user(auth_user)
 
     user: User = learner.user
@@ -140,16 +132,6 @@ def update_my_profile(
 
 
 # ONBOARDING
-def _get_learner_for_onboarding(request: HttpRequest) -> Learner:
-    if not request.user.is_authenticated:
-        raise HttpError(401, "Not authenticated")
-
-    try:
-        return request.user.learner
-    except Learner.DoesNotExist:
-        raise HttpError(404, "Learner profile not found")
-
-
 def _to_learner_out(learner: Learner) -> LearnerOut:
     return LearnerOut(
         id=learner.id,
@@ -163,7 +145,8 @@ def onboarding(
     request: HttpRequest,
     data: OnboardingIn,
 ) -> LearnerOut:
-    learner = _get_learner_for_onboarding(request)
+    user: User = request.auth  # type: ignore[attr-defined]
+    learner: Learner = user.learner
     user = learner.user
 
     with transaction.atomic():
@@ -207,7 +190,20 @@ def login_user(
     )
     if user is None:
         raise HttpError(401, "Invalid credentials")
+
+    requested_role = data.role.value
+    has_role = (
+        Teacher.objects.filter(user=user).exists()
+        if requested_role == "teacher"
+        else Learner.objects.filter(user=user).exists()
+    )
+    if not has_role:
+        raise HttpError(403, f"User does not have a {requested_role} account")
+
     auth_login(request, user)
+
+    request.session["active_role"] = requested_role
+
     return 200, {"detail": "ok"}
 
 
@@ -227,10 +223,21 @@ def me(request: HttpRequest) -> UserOut:
 
     email = getattr(request.user, "email", "")
     learner = Learner.objects.filter(user=request.user).first()
+
+    available_roles = []
+    if Learner.objects.filter(user=request.user).exists():
+        available_roles.append("learner")
+    if Teacher.objects.filter(user=request.user).exists():
+        available_roles.append("teacher")
+
+    active_role = request.session.get("active_role", "learner")
+
     return UserOut(
         id=request.user.id,
         username=request.user.get_username(),
         email=str(email),
+        active_role=active_role,
+        available_roles=available_roles,
         language_level=learner.language_level if learner else None,
     )
 
@@ -250,16 +257,31 @@ def signup_user(request: HttpRequest, payload: SignupIn) -> dict[str, object]:
 
     try:
         with transaction.atomic():
+            email = str(payload.email)
+            role = payload.role.value
+
             user = User.objects.create_user(
                 username=payload.username,
-                email=str(payload.email),
+                email=email,
                 password=pw1,
+                role=role,
             )
 
-            Learner.objects.create(
-                user=user,
-                language_level="A1",
-            )
+            if role == "learner":
+                Learner.objects.create(
+                    user=user,
+                    language_level="A1",
+                )
+            else:
+                teacher_stub = Teacher.objects.filter(
+                    email__iexact=email, user__isnull=True
+                ).first()
+
+                if teacher_stub:
+                    teacher_stub.user = user
+                    teacher_stub.save()
+                else:
+                    Teacher.objects.create(user=user, email=email)
 
     except IntegrityError:
         raise HttpError(
@@ -267,6 +289,7 @@ def signup_user(request: HttpRequest, payload: SignupIn) -> dict[str, object]:
         )
 
     auth_login(request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
+    request.session["active_role"] = role
     return {"detail": "ok", "username": user.get_username()}
 
 
@@ -275,3 +298,16 @@ def onboarding_status(request: HttpRequest) -> dict[str, bool]:
     return {
         "completed": bool(getattr(request.user, "onboarding_completed", False))
     }
+
+
+@auth_router.get("/social/google", auth=None)
+def google_oauth_redirect(request: HttpRequest) -> HttpResponse:
+    """Store role in session, then redirect to Google OAuth."""
+    from django.shortcuts import redirect
+
+    role = request.GET.get("role", "learner")
+    process = request.GET.get("process", "login")
+
+    request.session["oauth_role"] = role
+
+    return redirect(f"/api/v1/accounts/google/login/?process={process}")

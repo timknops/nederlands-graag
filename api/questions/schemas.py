@@ -50,6 +50,13 @@ class SubmitAnswerOut(Schema):
     reference_text: Optional[str] = None
 
 
+class LessonGradeOut(Schema):
+    total_questions: int
+    attempted: int
+    correct: int
+    percent: int
+
+
 # Use a plain Schema for attempts so the response contains FK ids
 class UserQuestionAttemptOut(Schema):
     id: int

@@ -30,3 +30,10 @@ export type SubmitResponse = {
   spelling_feedback?: SpellingIssue[];
   reference_text?: string | null;
 };
+
+export type LessonGrade = {
+  total_questions: number;
+  attempted: number;
+  correct: number;
+  percent: number;
+};
