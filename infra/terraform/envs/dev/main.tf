@@ -2,7 +2,7 @@ terraform {
   required_version = ">= 1.7.0"
 
   backend "s3" {
-    bucket = "jouw-terraform-state-bucket"
+    bucket = "nederlandsgraag-terraform-state"
     key    = "app/dev/terraform.tfstate"
     region = "eu-central-1"
   }
