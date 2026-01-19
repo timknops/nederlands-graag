@@ -18,3 +18,10 @@ export type SubmitResponse = {
   correct_option_id?: number | null;
   attempt_id: number;
 };
+
+export type LessonGrade = {
+  total_questions: number;
+  attempted: number;
+  correct: number;
+  percent: number;
+};

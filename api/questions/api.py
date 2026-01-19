@@ -10,7 +10,12 @@ from ninja.errors import HttpError
 from users.models import Learner
 
 from .models import AnswerOption, Question, UserQuestionAttempt
-from .schemas import QuestionOut, SubmitAnswerIn, SubmitAnswerOut
+from .schemas import (
+    LessonGradeOut,
+    QuestionOut,
+    SubmitAnswerIn,
+    SubmitAnswerOut,
+)
 
 questions_router = Router(tags=["questions"])
 
@@ -77,6 +82,39 @@ def list_lesson_questions(
         Question.objects.filter(lesson=lesson)
         .order_by("order")
         .prefetch_related("options")
+    )
+
+
+@questions_router.get(
+    "lesson/{lesson_id}/grade",
+    response=LessonGradeOut,
+    summary="Get learner grade for a lesson",
+)
+def lesson_grade(request: HttpRequest, lesson_id: int) -> LessonGradeOut:
+    learner = _get_learner(request)
+    lesson = get_object_or_404(Lesson, id=lesson_id)
+
+    total_questions = Question.objects.filter(
+        lesson=lesson, is_active=True
+    ).count()
+
+    # Learner's attempts for questions in this lesson
+    attempts_qs = UserQuestionAttempt.objects.filter(
+        learner=learner, question__lesson=lesson
+    )
+
+    attempted = attempts_qs.count()
+    correct = attempts_qs.filter(is_correct=True).count()
+
+    percent = (
+        round((correct / total_questions) * 100) if total_questions else 0
+    )
+
+    return LessonGradeOut(
+        total_questions=total_questions,
+        attempted=attempted,
+        correct=correct,
+        percent=percent,
     )
 
 

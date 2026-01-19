@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { questionApi } from '~/api/question';
-import type { ApiQuestion, SubmitResponse } from '~/types/question';
+import type { ApiQuestion, SubmitResponse, LessonGrade } from '~/types/question';
 import QuestionCard from './QuestionCard';
 
 type MaybeHttpError = { status?: number };
@@ -33,6 +33,19 @@ export default function LessonQuestionsPage() {
     queryKey: ['questions', 'list', lessonId],
     queryFn: async () => questionApi.getList(lessonId!),
     enabled: !!lessonId,
+    retry: false,
+  });
+
+  const lessonComplete = Boolean(error && (error as unknown as MaybeHttpError).status === 404);
+
+  const {
+    data: grade,
+    isLoading: gradeLoading,
+    error: gradeError,
+  } = useQuery<LessonGrade, Error>({
+    queryKey: ['questions', 'grade', lessonId],
+    queryFn: async () => questionApi.getGrade(lessonId!),
+    enabled: !!lessonId && lessonComplete,
     retry: false,
   });
 
@@ -94,15 +107,39 @@ export default function LessonQuestionsPage() {
   if (error) {
     const status = (error as unknown as MaybeHttpError).status;
     if (status === 404) {
+      const scoreClass =
+        grade && grade.percent >= 80 ? 'text-success' : grade && grade.percent >= 50 ? 'text-warning' : 'text-error';
       return (
         <div className="bg-base-100 flex min-h-screen items-start justify-center p-8">
           <div className="w-full max-w-3xl">
             <div className="card bg-base-300 shadow-md">
               <div className="card-body p-8">
-                <h2 className="text-xl font-semibold">Lesson complete</h2>
-                <p className="text-base-content/70 mt-2">There are no more questions for this lesson.</p>
+                <div className="mt-2 flex items-start justify-between gap-6">
+                  <div className="flex flex-col">
+                    <h2 className="text-xl font-semibold">Lesson complete</h2>
+                    <p className="text-base-content/70 mt-2">Well done — you have finished the questions!</p>
+                  </div>
 
-                <div className="mt-4">
+                  <div className="ml-4">
+                    {gradeLoading ? (
+                      <div className="flex items-center gap-2">
+                        <span className="loading loading-spinner" />
+                        <span className="text-base-content/70 text-sm">Loading grade…</span>
+                      </div>
+                    ) : grade ? (
+                      <div className="text-right">
+                        <div className={`text-4xl font-semibold ${scoreClass}`}>{grade.percent}%</div>
+                        <div className="text-base-content/70 text-sm">
+                          {grade.correct} out of {grade.total_questions} questions correct
+                        </div>
+                      </div>
+                    ) : gradeError ? (
+                      <div className="text-error text-sm">Failed to load grade</div>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="mt-6">
                   <button className="btn btn-primary" onClick={() => navigate('/curriculum')}>
                     Back to curriculum
                   </button>
