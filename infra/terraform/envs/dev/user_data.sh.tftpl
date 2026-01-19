@@ -38,3 +38,13 @@ echo "${registry_password}" | docker login "${registry_host}" -u "${registry_use
 cd /opt/app
 docker compose pull
 docker compose up -d
+
+for i in $(seq 1 30); do
+  if docker compose ps --status running | grep -q backend; then
+    break
+  fi
+  sleep 2
+done
+
+docker compose exec -T backend python3 manage.py migrate --noinput
+docker compose exec -T backend python3 manage.py seed
