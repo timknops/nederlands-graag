@@ -18,6 +18,6 @@ COPY . .
 RUN python3 manage.py collectstatic --noinput
 
 ENTRYPOINT ["/usr/bin/tini", "--"]
-CMD ["gunicorn", "nederlandsgraag.wsgi:application", "-b", "0.0.0.0:8000", "--timeout", "120"]
+CMD ["gunicorn", "nederlands_graag.wsgi:application", "-b", "0.0.0.0:8000", "--timeout", "120"]
 
 EXPOSE 8000
