@@ -1,10 +1,5 @@
 function getApiBase(): string {
-  // Browser: dezelfde host als frontend, backend op :8000
-  if (typeof window !== 'undefined') {
-    return `${window.location.protocol}//${window.location.hostname}:8000/api/v1`;
-  }
-  // Fallback voor server/SSR zodat het niet crasht
-  return 'http://localhost:8000/api/v1';
+  return '/api/v1';
 }
 export class ApiError extends Error {
   constructor(
