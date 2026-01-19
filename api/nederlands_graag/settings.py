@@ -27,7 +27,12 @@ SECRET_KEY = (
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS: list[str] = ["localhost", "127.0.0.1", "0.0.0.0"]
+ALLOWED_HOSTS: list[str] = [
+    "localhost",
+    "127.0.0.1",
+    "0.0.0.0",
+    "18.158.97.142",
+]
 
 
 # Application definition
@@ -157,13 +162,13 @@ INTERNAL_IPS = [
 
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
-    "http://52.28.171.143",
+    "http://18.158.97.142",
 ]
 CORS_ALLOW_CREDENTIALS = True
 
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:5173",
-    "http://52.28.171.143",
+    "http://18.158.97.142",
 ]
 
 SITE_ID = 1
