@@ -1,7 +1,7 @@
-from typing import List, cast
+from typing import Dict, List, cast
 
 from curriculum.models import Lesson, LessonProgress
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.db.models import QuerySet
 from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
@@ -174,7 +174,7 @@ def submit_answer(
             "completed_at": timezone.now() if completed else None,
         },
     )
-    # -------------------------------------
+
     return SubmitAnswerOut(
         attempt_id=attempt.id,
         is_correct=result.get("is_correct"),
@@ -182,3 +182,42 @@ def submit_answer(
         spelling_feedback=result.get("spelling_feedback"),
         reference_text=result.get("reference_text"),
     )
+
+
+@questions_router.post(
+    "lesson/{lesson_id}/retake",
+    summary=(
+        "Allow learner to retake a lesson by clearing attempts and "
+        "resetting progress"
+    ),
+)
+def retake_lesson(request: HttpRequest, lesson_id: int) -> Dict[str, str]:
+    """
+    Delete the learner's attempts for the given lesson and reset
+    LessonProgress.
+
+    This enables the learner to retake questions and improves their
+    grade after retaking.
+    """
+    user: User = request.auth  # type: ignore[attr-defined]
+    learner: Learner = user.learner
+    lesson = get_object_or_404(Lesson, id=lesson_id)
+
+    with transaction.atomic():
+        # Delete all attempts for learner in this lesson
+        UserQuestionAttempt.objects.filter(
+            learner=learner, question__lesson=lesson
+        ).delete()
+
+        # Reset or create LessonProgress to 0/not completed
+        LessonProgress.objects.update_or_create(
+            learner=learner,
+            lesson=lesson,
+            defaults={
+                "progress": 0,
+                "completed": False,
+                "completed_at": None,
+            },
+        )
+
+    return {"detail": "ok"}

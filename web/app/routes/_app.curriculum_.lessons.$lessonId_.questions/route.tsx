@@ -130,6 +130,24 @@ export default function LessonQuestionsPage() {
     }
   };
 
+  /** Retake mutation: clears attempts and resets progress on the backend */
+  const retakeMutation = useMutation<{ detail: string }, Error, void>({
+    mutationFn: async () => questionApi.retakeLesson(lessonId!),
+    onSuccess: async () => {
+      // Keeps curriculum & progress in sync
+      queryClient.invalidateQueries({ queryKey: ['curriculum-theme-lessons'] });
+      queryClient.invalidateQueries({ queryKey: ['curriculum'] });
+      queryClient.invalidateQueries({ queryKey: ['users', 'me'] });
+
+      // Refetch next question so the route shows the first question to answer
+      try {
+        await refetch();
+      } catch {
+        // ignore; refetch may throw if API returns unexpected result
+      }
+    },
+  });
+
   /** Loading state */
   if (isLoading || isFetching) {
     return (
@@ -171,9 +189,17 @@ export default function LessonQuestionsPage() {
                 </div>
               </div>
 
-              <div className="mt-6">
+              <div className="mt-6 flex gap-2">
                 <button className="btn btn-primary" onClick={() => navigate('/curriculum')}>
                   Back to curriculum
+                </button>
+
+                <button
+                  className="btn btn-outline"
+                  onClick={() => retakeMutation.mutate()}
+                  disabled={retakeMutation.isPending}
+                >
+                  {retakeMutation.isPending ? 'Starting retake…' : 'Retake lesson'}
                 </button>
               </div>
             </div>
