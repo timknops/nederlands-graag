@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
 import { questionApi } from '~/api/question';
-import type { ApiQuestion, SubmitResponse, LessonGrade } from '~/types/question';
+import type { ApiQuestion, SubmitResponse, SpellingIssue, LessonGrade } from '~/types/question';
+
 import QuestionCard from './QuestionCard';
 
 type MaybeHttpError = { status?: number };
@@ -12,11 +14,20 @@ export default function LessonQuestionsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  // MCQ state
   const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
+
+  // Writing state
+  const [writtenAnswer, setWrittenAnswer] = useState('');
+
+  // Shared state
   const [submitted, setSubmitted] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [correctOptionId, setCorrectOptionId] = useState<number | null>(null);
+  const [spellingFeedback, setSpellingFeedback] = useState<SpellingIssue[]>([]);
+  const [referenceText, setReferenceText] = useState<string | null>(null);
 
+  /** Fetch next question */
   const {
     data: question,
     isLoading,
@@ -30,6 +41,7 @@ export default function LessonQuestionsPage() {
     retry: false,
   });
 
+  /** Fetch all questions for the progress bar */
   const { data: allQuestions } = useQuery<ApiQuestion[], Error>({
     queryKey: ['questions', 'list', lessonId],
     queryFn: async () => questionApi.getList(lessonId!),
@@ -37,8 +49,10 @@ export default function LessonQuestionsPage() {
     retry: false,
   });
 
+  /** Lesson complete = 404 on next question */
   const lessonComplete = Boolean(error && (error as unknown as MaybeHttpError).status === 404);
 
+  /** Fetch lesson grade after completion */
   const {
     data: grade,
     isLoading: gradeLoading,
@@ -50,37 +64,48 @@ export default function LessonQuestionsPage() {
     retry: false,
   });
 
+  /** Progress calculation */
   const totalQuestions = allQuestions?.length ?? 0;
   const currentIndex =
-    totalQuestions > 0 && question
+    question && allQuestions && allQuestions.length > 0
       ? Math.max(
           0,
-          allQuestions!.findIndex((q) => q.id === question.id)
+          allQuestions.findIndex((q) => q.id === question.id)
         )
-      : -1;
+      : 0;
 
-  const progressPercent =
-    totalQuestions > 0 && currentIndex >= 0 ? Math.round((currentIndex / totalQuestions) * 100) : 0;
+  const progressPercent = totalQuestions > 0 ? Math.round((currentIndex / totalQuestions) * 100) : 0;
 
-  const mutation = useMutation<SubmitResponse, Error, number | null>({
-    mutationFn: async (selectedId) => {
+  /** Submit answer (MCQ or Writing) */
+  const mutation = useMutation<SubmitResponse, Error>({
+    mutationFn: async () => {
       if (!question) throw new Error('No question loaded');
-      return questionApi.submitAnswer(question.id, selectedId);
+
+      if (question.kind === 'mcq') {
+        return questionApi.submitAnswer(question.id, {
+          selected_option_id: selectedOptionId!,
+        });
+      }
+
+      return questionApi.submitAnswer(question.id, {
+        written_answer: writtenAnswer,
+      });
     },
     onSuccess: (res) => {
-      setIsCorrect(Boolean(res.is_correct));
+      setIsCorrect(res.is_correct ?? null);
       setCorrectOptionId(res.correct_option_id ?? null);
+      setSpellingFeedback(res.spelling_feedback ?? []);
+      setReferenceText(res.reference_text ?? null);
       setSubmitted(true);
 
-      // Invalidate queries to refetch updated data within curriculum, curriculum themes and user progress
+      // Keep curriculum & progress in sync
       queryClient.invalidateQueries({ queryKey: ['curriculum-theme-lessons'] });
       queryClient.invalidateQueries({ queryKey: ['curriculum'] });
       queryClient.invalidateQueries({ queryKey: ['users', 'me'] });
     },
   });
 
-  const mutationIsActive = ['loading', 'pending'].includes(String(mutation.status));
-  const isSubmitting = mutationIsActive || isFetching;
+  const isSubmitting = mutation.isPending || isFetching;
 
   const onSelect = (id: number) => {
     if (submitted || isSubmitting) return;
@@ -88,20 +113,24 @@ export default function LessonQuestionsPage() {
   };
 
   const onSubmit = () => {
-    if (isSubmitting || question == null) return;
-    mutation.mutate(selectedOptionId);
+    if (isSubmitting || !question) return;
+    mutation.mutate();
   };
 
   const onNext = async () => {
     const res = await refetch();
     if (res.data) {
       setSelectedOptionId(null);
+      setWrittenAnswer('');
       setSubmitted(false);
       setIsCorrect(null);
       setCorrectOptionId(null);
+      setSpellingFeedback([]);
+      setReferenceText(null);
     }
   };
 
+  /** Loading state */
   if (isLoading || isFetching) {
     return (
       <div className="bg-base-100 flex min-h-screen items-center justify-center p-8">
@@ -110,63 +139,41 @@ export default function LessonQuestionsPage() {
     );
   }
 
-  if (error) {
-    const status = (error as unknown as MaybeHttpError).status;
-    if (status === 404) {
-      const scoreClass =
-        grade && grade.percent >= 80 ? 'text-success' : grade && grade.percent >= 50 ? 'text-warning' : 'text-error';
-      return (
-        <div className="bg-base-100 flex min-h-screen items-start justify-center p-8">
-          <div className="w-full max-w-3xl">
-            <div className="card bg-base-300 shadow-md">
-              <div className="card-body p-8">
-                <div className="mt-2 flex items-start justify-between gap-6">
-                  <div className="flex flex-col">
-                    <h2 className="text-xl font-semibold">Lesson complete</h2>
-                    <p className="text-base-content/70 mt-2">Well done — you have finished the questions!</p>
-                  </div>
-
-                  <div className="ml-4">
-                    {gradeLoading ? (
-                      <div className="flex items-center gap-2">
-                        <span className="loading loading-spinner" />
-                        <span className="text-base-content/70 text-sm">Loading grade…</span>
-                      </div>
-                    ) : grade ? (
-                      <div className="text-right">
-                        <div className={`text-4xl font-semibold ${scoreClass}`}>{grade.percent}%</div>
-                        <div className="text-base-content/70 text-sm">
-                          {grade.correct} out of {grade.total_questions} questions correct
-                        </div>
-                      </div>
-                    ) : gradeError ? (
-                      <div className="text-error text-sm">Failed to load grade</div>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="mt-6">
-                  <button className="btn btn-primary" onClick={() => navigate('/curriculum')}>
-                    Back to curriculum
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      );
-    }
+  /** Lesson complete screen */
+  if (lessonComplete) {
+    const scoreClass =
+      grade && grade.percent >= 80 ? 'text-success' : grade && grade.percent >= 50 ? 'text-warning' : 'text-error';
 
     return (
-      <div className="bg-base-100 flex min-h-screen items-center justify-center p-8">
+      <div className="bg-base-100 flex min-h-screen items-start justify-center p-8">
         <div className="w-full max-w-3xl">
-          <div className="card bg-base-200 shadow-md">
+          <div className="card bg-base-300 shadow-md">
             <div className="card-body p-8">
-              <h2 className="text-xl font-semibold">Failed to load question</h2>
-              <p className="text-base-content/70 mt-2">{error instanceof Error ? error.message : 'Unknown error'}</p>
-              <div className="mt-4">
-                <button className="btn btn-sm" onClick={() => refetch()}>
-                  Retry
+              <div className="flex items-start justify-between gap-6">
+                <div>
+                  <h2 className="text-xl font-semibold">Lesson complete</h2>
+                  <p className="text-base-content/70 mt-2">Well done — you have finished the questions!</p>
+                </div>
+
+                <div className="text-right">
+                  {gradeLoading ? (
+                    <span className="loading loading-spinner" />
+                  ) : grade ? (
+                    <>
+                      <div className={`text-4xl font-semibold ${scoreClass}`}>{grade.percent}%</div>
+                      <div className="text-base-content/70 text-sm">
+                        {grade.correct} out of {grade.total_questions} correct
+                      </div>
+                    </>
+                  ) : gradeError ? (
+                    <div className="text-error text-sm">Failed to load grade</div>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="mt-6">
+                <button className="btn btn-primary" onClick={() => navigate('/curriculum')}>
+                  Back to curriculum
                 </button>
               </div>
             </div>
@@ -178,16 +185,20 @@ export default function LessonQuestionsPage() {
 
   if (!question) return null;
 
-  // Page wrapper only in the route (not in the card)
+  /** Normal question screen */
   return (
     <div className="bg-base-100 flex min-h-screen items-start justify-center p-8">
       <QuestionCard
         lessonId={lessonId!}
         question={question}
         selectedOptionId={selectedOptionId}
+        writtenAnswer={writtenAnswer}
+        onWritingChange={setWrittenAnswer}
         submitted={submitted}
         isCorrect={isCorrect}
         correctOptionId={correctOptionId}
+        spellingFeedback={spellingFeedback}
+        referenceText={referenceText}
         isSubmitting={isSubmitting}
         progressPercent={progressPercent}
         onSelect={onSelect}

@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, cast
 
 from curriculum.models import Lesson, LessonProgress
 from django.db import IntegrityError
@@ -11,7 +11,8 @@ from ninja.errors import HttpError
 from users.auth import SessionAuthLearner
 from users.models import Learner, User
 
-from .models import AnswerOption, Question, UserQuestionAttempt
+from .models import Question, UserQuestionAttempt
+from .question_types.registry import QUESTION_TYPES
 from .schemas import (
     LessonGradeOut,
     QuestionOut,
@@ -47,8 +48,10 @@ def get_next_unanswered(
         .prefetch_related("options")
         .first()
     )
+
     if not q:
         raise HttpError(404, "No available questions for this learner/lesson")
+
     return q
 
 
@@ -121,24 +124,25 @@ def submit_answer(
     learner: Learner = user.learner
     question = get_object_or_404(Question, id=question_id)
 
-    selected_option = None
-    if payload.selected_option_id is not None:
-        selected_option = get_object_or_404(
-            AnswerOption, id=payload.selected_option_id
-        )
-        if selected_option.question_id != question.id:
-            raise HttpError(400, "Selected option does not belong to question")
+    # Find question_types for this question type
+    question_types = QUESTION_TYPES.get(cast(Question.Kind, question.kind))
+    if not question_types:
+        raise HttpError(400, "Unsupported question type")
 
-    correct_opt = question.options.filter(is_correct=True).first()
-    correct_option_id = correct_opt.id if correct_opt else None
-    is_correct = bool(selected_option and selected_option.is_correct)
+    # Let question_types validate input
+    question_types.validate(question=question, payload=payload)
 
+    # Let question_types process and grade answer
+    result = question_types.handle(question=question, payload=payload)
+
+    # Record attempt
     try:
         attempt = UserQuestionAttempt.objects.create(
             learner=learner,
             question=question,
-            selected_option=selected_option,
-            is_correct=is_correct,
+            selected_option=result.get("selected_option"),
+            written_answer=result.get("written_answer"),
+            is_correct=result.get("is_correct"),
         )
     except IntegrityError:
         # Another attempt for this learner/question already exists
@@ -172,7 +176,9 @@ def submit_answer(
     )
     # -------------------------------------
     return SubmitAnswerOut(
-        is_correct=is_correct,
-        correct_option_id=correct_option_id,
         attempt_id=attempt.id,
+        is_correct=result.get("is_correct"),
+        correct_option_id=result.get("correct_option_id"),
+        spelling_feedback=result.get("spelling_feedback"),
+        reference_text=result.get("reference_text"),
     )
