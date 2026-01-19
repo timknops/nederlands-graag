@@ -77,13 +77,6 @@ terraform-apply:
     - test -n "$AWS_SECRET_ACCESS_KEY" || (echo "AWS_SECRET_ACCESS_KEY ontbreekt"; exit 1)
 
   script:
-  - pwd
-  - ls -la
-  - find . -maxdepth 4 -type d -name envs -o -name terraform -o -name dev || true
-  - ls -la infra || true
-  - ls -la infra/terraform || true
-  - ls -la infra/terraform/envs || true
-  - ls -la infra/terraform/envs/dev || true
   - terraform -chdir=infra/terraform/envs/dev init -upgrade
   - terraform -chdir=infra/terraform/envs/dev apply -auto-approve -input=false
 
