@@ -35,6 +35,13 @@ class SubmitAnswerOut(Schema):
     attempt_id: int
 
 
+class LessonGradeOut(Schema):
+    total_questions: int
+    attempted: int
+    correct: int
+    percent: int
+
+
 # Use a plain Schema for attempts so the response contains FK ids
 class UserQuestionAttemptOut(Schema):
     id: int
