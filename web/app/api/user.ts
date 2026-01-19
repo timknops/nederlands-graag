@@ -1,18 +1,24 @@
 import { queryOptions } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
-import type { Me } from '~/types/user';
+import type { Me, UserRole } from '~/types/user';
 
-export async function registerUser(username: string, email: string, password: string, confirmPassword: string) {
+export async function registerUser(
+  username: string,
+  email: string,
+  password: string,
+  confirmPassword: string,
+  role: UserRole = 'learner'
+) {
   return apiFetch<{ detail: string; username?: string }>('/auth/signup', {
     method: 'POST',
-    body: JSON.stringify({ username, email, password1: password, password2: confirmPassword }),
+    body: JSON.stringify({ username, email, password1: password, password2: confirmPassword, role }),
   });
 }
 
-export async function loginUser(username: string, password: string) {
+export async function loginUser(username: string, password: string, role: UserRole = 'learner') {
   return apiFetch<{ detail: string }>('/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({ username, password, role }),
   });
 }
 

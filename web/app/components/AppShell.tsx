@@ -2,6 +2,7 @@ import { Outlet, NavLink, useLocation, useMatches, useNavigate } from 'react-rou
 import { currentUserQueryOptions, logoutUser } from '~/api/user';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTitle } from '~/hooks/useDynamicTitle';
+import type { ReactNode } from 'react';
 
 /**
  * Route handle interface for customizing AppShell behavior.
@@ -19,7 +20,14 @@ export interface RouteHandle {
   title?: string;
 }
 
-const navItems = [
+export interface NavItem {
+  label: string;
+  href: string;
+  tooltip: string;
+  icon: ReactNode;
+}
+
+const learnerNavItems: NavItem[] = [
   {
     label: 'Curriculum',
     href: '/curriculum',
@@ -61,7 +69,12 @@ const navItems = [
   },
 ];
 
-export default function AppShell() {
+interface AppShellProps {
+  navItems?: NavItem[];
+  homeHref?: string;
+}
+
+export default function AppShell({ navItems = learnerNavItems, homeHref = '/curriculum' }: AppShellProps) {
   const location = useLocation();
   const matches = useMatches();
   const queryClient = useQueryClient();
@@ -91,6 +104,7 @@ export default function AppShell() {
   function handleLogout() {
     logoutMutation.mutate();
   }
+
   return (
     <div className="drawer lg:drawer-open">
       <input id="app-drawer" type="checkbox" className="drawer-toggle" />
@@ -146,7 +160,7 @@ export default function AppShell() {
         <label htmlFor="app-drawer" aria-label="close sidebar" className="drawer-overlay"></label>
         <div className="bg-base-200 border-base-300 is-drawer-close:w-14 is-drawer-open:w-52 flex min-h-full flex-col items-start gap-1 border-r">
           <NavLink
-            to="/curriculum"
+            to={homeHref}
             className="border-base-300 hover:bg-base-300 flex h-16 w-full items-center gap-3 border-b px-3 transition-colors"
           >
             <div className="bg-primary text-primary-content flex size-8 shrink-0 items-center justify-center rounded-lg font-bold">

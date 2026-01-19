@@ -1,34 +1,25 @@
-from typing import List, cast
+from typing import List
 
-from curriculum.models import Lesson
+from curriculum.models import Lesson, LessonProgress
 from django.db import IntegrityError
 from django.db.models import QuerySet
 from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from ninja import Router
 from ninja.errors import HttpError
-from users.models import Learner
+from users.auth import SessionAuthLearner
+from users.models import Learner, User
 
 from .models import AnswerOption, Question, UserQuestionAttempt
-from .schemas import QuestionOut, SubmitAnswerIn, SubmitAnswerOut
+from .schemas import (
+    LessonGradeOut,
+    QuestionOut,
+    SubmitAnswerIn,
+    SubmitAnswerOut,
+)
 
-questions_router = Router(tags=["questions"])
-
-
-def _get_learner(request: HttpRequest) -> Learner:
-    """Resolve a learner from the authenticated request user."""
-    user = getattr(request, "user", None)
-    if not user or not getattr(user, "is_authenticated", False):
-        raise HttpError(401, "Authentication required")
-
-    try:
-        learner = cast(Learner, user.learner)
-    except AttributeError:
-        raise HttpError(401, "Authentication required")
-    except Learner.DoesNotExist:
-        raise HttpError(404, "Learner not found")
-
-    return learner
+questions_router = Router(tags=["questions"], auth=SessionAuthLearner())
 
 
 @questions_router.get(
@@ -41,7 +32,8 @@ def get_next_unanswered(
     lesson_id: int,
 ) -> Question:
     """Return the next question that has not been answered yet."""
-    learner = _get_learner(request)
+    user: User = request.auth  # type: ignore[attr-defined]
+    learner: Learner = user.learner
     lesson = get_object_or_404(Lesson, id=lesson_id)
 
     attempted_ids = UserQuestionAttempt.objects.filter(
@@ -70,13 +62,47 @@ def list_lesson_questions(
     lesson_id: int,
 ) -> QuerySet[Question]:
     """List all questions in a lesson, ordered, with options included."""
-    _get_learner(request)  # auth check
+    # Auth handled by router
     lesson = get_object_or_404(Lesson, id=lesson_id)
 
     return (
         Question.objects.filter(lesson=lesson)
         .order_by("order")
         .prefetch_related("options")
+    )
+
+
+@questions_router.get(
+    "lesson/{lesson_id}/grade",
+    response=LessonGradeOut,
+    summary="Get learner grade for a lesson",
+)
+def lesson_grade(request: HttpRequest, lesson_id: int) -> LessonGradeOut:
+    user: User = request.auth  # type: ignore[attr-defined]
+    learner: Learner = user.learner
+    lesson = get_object_or_404(Lesson, id=lesson_id)
+
+    total_questions = Question.objects.filter(
+        lesson=lesson, is_active=True
+    ).count()
+
+    # Learner's attempts for questions in this lesson
+    attempts_qs = UserQuestionAttempt.objects.filter(
+        learner=learner, question__lesson=lesson
+    )
+
+    attempted = attempts_qs.count()
+    correct = attempts_qs.filter(is_correct=True).count()
+
+    percent = (
+        round((correct / total_questions) * 100) if total_questions else 0
+    )
+
+    return LessonGradeOut(
+        total_questions=total_questions,
+        attempted=attempted,
+        correct=correct,
+        percent=percent,
     )
 
 
@@ -91,7 +117,8 @@ def submit_answer(
     payload: SubmitAnswerIn,
 ) -> SubmitAnswerOut:
     """Record an attempt and return whether it was correct."""
-    learner = _get_learner(request)
+    user: User = request.auth  # type: ignore[attr-defined]
+    learner: Learner = user.learner
     question = get_object_or_404(Question, id=question_id)
 
     selected_option = None
@@ -117,6 +144,33 @@ def submit_answer(
         # Another attempt for this learner/question already exists
         raise HttpError(409, "Question already attempted")
 
+    # Count only active questions in the lesson
+    lesson = question.lesson
+    total_questions = Question.objects.filter(
+        lesson=lesson, is_active=True
+    ).count()
+
+    # Count learner attempts only for active questions in this lesson
+    attempted = UserQuestionAttempt.objects.filter(
+        learner=learner, question__lesson=lesson, question__is_active=True
+    ).count()
+
+    progress_percent = (
+        round((attempted / total_questions) * 100) if total_questions else 0
+    )
+    completed = bool(total_questions and attempted >= total_questions)
+
+    # Persist or update LessonProgress
+    LessonProgress.objects.update_or_create(
+        learner=learner,
+        lesson=lesson,
+        defaults={
+            "progress": progress_percent,
+            "completed": completed,
+            "completed_at": timezone.now() if completed else None,
+        },
+    )
+    # -------------------------------------
     return SubmitAnswerOut(
         is_correct=is_correct,
         correct_option_id=correct_option_id,

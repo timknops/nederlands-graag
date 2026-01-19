@@ -10,6 +10,7 @@ type QuestionCardProps = {
   isCorrect: boolean | null;
   correctOptionId: number | null;
   isSubmitting: boolean;
+  progressPercent?: number;
   onSelect: (id: number) => void;
   onSubmit: () => void;
   onNext: () => void;
@@ -22,6 +23,7 @@ export default function QuestionCard({
   isCorrect,
   correctOptionId,
   isSubmitting,
+  progressPercent = 0,
   onSelect,
   onSubmit,
   onNext,
@@ -36,6 +38,14 @@ export default function QuestionCard({
       <div className="card bg-base-200 shadow-md">
         <div className="card-body p-8">
           <section className="mt-4">
+            <div className="mb-4">
+              <progress
+                className="progress progress-primary w-full"
+                value={String(progressPercent)}
+                max="100"
+                aria-label={`Progress ${progressPercent}%`}
+              />
+            </div>
             <div className="prose pb-4">
               <p className="text-lg font-medium">{question.text}</p>
             </div>
