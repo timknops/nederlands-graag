@@ -1,10 +1,11 @@
 from typing import List
 
-from curriculum.models import Lesson
+from curriculum.models import Lesson, LessonProgress
 from django.db import IntegrityError
 from django.db.models import QuerySet
 from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from ninja import Router
 from ninja.errors import HttpError
 from users.auth import SessionAuthLearner
@@ -143,6 +144,33 @@ def submit_answer(
         # Another attempt for this learner/question already exists
         raise HttpError(409, "Question already attempted")
 
+    # Count only active questions in the lesson
+    lesson = question.lesson
+    total_questions = Question.objects.filter(
+        lesson=lesson, is_active=True
+    ).count()
+
+    # Count learner attempts only for active questions in this lesson
+    attempted = UserQuestionAttempt.objects.filter(
+        learner=learner, question__lesson=lesson, question__is_active=True
+    ).count()
+
+    progress_percent = (
+        round((attempted / total_questions) * 100) if total_questions else 0
+    )
+    completed = bool(total_questions and attempted >= total_questions)
+
+    # Persist or update LessonProgress
+    LessonProgress.objects.update_or_create(
+        learner=learner,
+        lesson=lesson,
+        defaults={
+            "progress": progress_percent,
+            "completed": completed,
+            "completed_at": timezone.now() if completed else None,
+        },
+    )
+    # -------------------------------------
     return SubmitAnswerOut(
         is_correct=is_correct,
         correct_option_id=correct_option_id,
