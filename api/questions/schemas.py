@@ -32,6 +32,7 @@ class SubmitAnswerIn(Schema):
     written_answer: Optional[str] = None
 
 
+# Feedback about spelling issues in written answers
 class SpellingIssueOut(Schema):
     offset: int
     length: int
@@ -44,6 +45,7 @@ class SubmitAnswerOut(Schema):
     correct_option_id: Optional[int] = None
     attempt_id: int
 
+    # For writing questions
     spelling_feedback: Optional[List[SpellingIssueOut]] = None
     reference_text: Optional[str] = None
 

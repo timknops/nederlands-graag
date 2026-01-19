@@ -105,9 +105,10 @@ def submit_answer(
     # Let question_types validate input
     question_types.validate(question=question, payload=payload)
 
-    # Let question_types process / grade answer
+    # Let question_types process and grade answer
     result = question_types.handle(question=question, payload=payload)
 
+    # Record attempt
     try:
         attempt = UserQuestionAttempt.objects.create(
             learner=learner,

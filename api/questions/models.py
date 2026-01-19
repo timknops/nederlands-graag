@@ -65,6 +65,7 @@ class WritingPrompt(models.Model):
     )
     reference_text = models.TextField(blank=True)
 
+    # Showing which question this prompt belongs to
     def __str__(self) -> str:
         return f"Writing Prompt for Question {self.question.id}"
 
@@ -88,7 +89,6 @@ class UserQuestionAttempt(models.Model):
 
     # For MCQ: whether the selected option was correct
     # For Writing: whether the answer was marked correct
-    # (can be null if not graded yet)
     is_correct = models.BooleanField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

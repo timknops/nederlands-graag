@@ -4,6 +4,7 @@ export type ApiOption = {
   order: number;
 };
 
+// For writing questions
 export type SpellingIssue = {
   offset: number;
   length: number;
@@ -21,7 +22,7 @@ export type ApiQuestion = {
 };
 
 export type SubmitResponse = {
-  is_correct: boolean;
+  is_correct: boolean | null;
   correct_option_id?: number | null;
   attempt_id: number;
 

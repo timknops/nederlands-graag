@@ -87,8 +87,6 @@ export default function LessonQuestionsPage() {
     }
   };
 
-  /* ================= LOADING ================= */
-
   if (isLoading || isFetching) {
     return (
       <div className="bg-base-100 flex min-h-screen items-center justify-center p-8">
@@ -96,8 +94,6 @@ export default function LessonQuestionsPage() {
       </div>
     );
   }
-
-  /* ================= ERRORS ================= */
 
   if (error) {
     const status = (error as unknown as MaybeHttpError).status;
@@ -143,8 +139,6 @@ export default function LessonQuestionsPage() {
   }
 
   if (!question) return null;
-
-  /* ================= PAGE ================= */
 
   return (
     <div className="bg-base-100 flex min-h-screen items-start justify-center p-8">

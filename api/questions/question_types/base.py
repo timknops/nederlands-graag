@@ -10,8 +10,8 @@ class QuestionHandler(ABC):
     Base class for all question-type question_types.
     Each handler is responsible for:
     - validating payload
-    - grading / processing the answer
-    - returning a dict of values for attempt creation & response
+    - grading and processing the answer
+    - returning a dictionary of values for attempt creation & response
     """
 
     @abstractmethod
