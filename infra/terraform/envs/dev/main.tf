@@ -105,7 +105,6 @@ resource "aws_instance" "app" {
   instance_type               = var.instance_type
   subnet_id                   = data.aws_subnets.default.ids[0]
   vpc_security_group_ids      = [aws_security_group.app.id]
-  associate_public_ip_address = true
   key_name                    = var.key_name
   associate_public_ip_address = false
   user_data_replace_on_change = true
