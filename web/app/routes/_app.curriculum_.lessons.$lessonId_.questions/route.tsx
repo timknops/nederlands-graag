@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { questionApi } from '~/api/question';
 import type { ApiQuestion, SubmitResponse, LessonGrade } from '~/types/question';
 import QuestionCard from './QuestionCard';
@@ -10,6 +10,7 @@ type MaybeHttpError = { status?: number };
 export default function LessonQuestionsPage() {
   const { lessonId } = useParams<{ lessonId: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -70,6 +71,11 @@ export default function LessonQuestionsPage() {
       setIsCorrect(Boolean(res.is_correct));
       setCorrectOptionId(res.correct_option_id ?? null);
       setSubmitted(true);
+
+      // Invalidate queries to refetch updated data within curriculum, curriculum themes and user progress
+      queryClient.invalidateQueries({ queryKey: ['curriculum-theme-lessons'] });
+      queryClient.invalidateQueries({ queryKey: ['curriculum'] });
+      queryClient.invalidateQueries({ queryKey: ['users', 'me'] });
     },
   });
 
