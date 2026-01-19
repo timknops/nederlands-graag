@@ -22,14 +22,12 @@ services:
   backend:
     image: ${backend_image}
     restart: always
-    ports:
-      - "8000:8000"
 
   frontend:
     image: ${frontend_image}
     restart: always
     ports:
-      - "80:5173"
+      - "80:80"
     depends_on:
       - backend
 EOF

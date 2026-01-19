@@ -1,4 +1,3 @@
-
 services:
   backend:
     platform: linux/amd64
@@ -6,18 +5,14 @@ services:
     container_name: nlg-backend
     env_file:
       - api/.env
-    ports:
-      - "8000:8000"
-    command: >
-      bash -lc "python manage.py migrate
-      && python manage.py seed
-      && exec gunicorn nederlands_graag.wsgi:application -b 0.0.0.0:8000 --timeout 120"
+    restart: always
 
   frontend:
     platform: linux/amd64
     image: uva-hva.gitlab.host:4567/se-specialization-2025-1-projects/tse2/nederlandsgraag_bugbusters/frontend:latest
     container_name: nlg-frontend
     ports:
-      - "5173:5173"
+      - "80:80"
     depends_on:
       - backend
+    restart: always

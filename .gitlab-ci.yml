@@ -44,7 +44,7 @@ build-frontend:
   script: |
     /kaniko/executor \
       --context "$CI_PROJECT_DIR/web" \
-      --dockerfile "$CI_PROJECT_DIR/web/Dockerfile.dev" \
+      --dockerfile "$CI_PROJECT_DIR/web/Dockerfile" \
       --destination "${CI_REGISTRY_IMAGE}/frontend:${CI_COMMIT_SHORT_SHA}" \
       --destination "${CI_REGISTRY_IMAGE}/frontend:latest" \
       --cache=true
