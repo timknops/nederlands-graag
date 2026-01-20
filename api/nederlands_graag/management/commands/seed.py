@@ -21,6 +21,7 @@ from questions.models import (
     Explanation,
     Question,
     UserQuestionAttempt,
+    WritingPrompt,
 )
 from teaching.models import PermissionStatus, Teacher, TeacherPermission
 from users.factories import AdminFactory, LearnerFactory, PermissionFactory
@@ -119,17 +120,24 @@ class Command(BaseCommand):
                 is_active=True,
             )
 
-            # Add multiple choice questions
+            # Add multiple choice or writing questions
             for i in range(QUESTIONS_PER_PUBLISHED_LESSON):
+                kind = random.choices(
+                    [Question.Kind.MCQ, Question.Kind.WRITING],
+                    weights=[1, 1],  # 50% MCQ, 50% writing
+                    k=1,
+                )[0]
+
                 mid_offset = 1 if i >= 1 else 0
-                q = Question(
-                    lesson=lesson,
-                    text=fake.sentence(nb_words=6).rstrip("."),
-                    kind=Question.Kind.MCQ,
-                    order=max_order + 2 + i + mid_offset,
-                    is_active=True,
+                questions_to_create.append(
+                    Question(
+                        lesson=lesson,
+                        text=fake.sentence(nb_words=6).rstrip("."),
+                        kind=kind,
+                        order=max_order + 2 + i + mid_offset,
+                        is_active=True,
+                    )
                 )
-                questions_to_create.append(q)
 
             # Add mid-lesson explanation after the first question
             Explanation.objects.create(
@@ -147,25 +155,37 @@ class Command(BaseCommand):
                 Question.objects.filter(lesson=lesson).order_by("order")
             )[-QUESTIONS_PER_PUBLISHED_LESSON:]
 
-            # build AnswerOption objects for created MCQ question only (no EXP)
+            # build AnswerOption or WritingPrompt objects for created questions
             options_to_create: List[AnswerOption] = []
+            prompts_to_create: List[WritingPrompt] = []
+
             for q in created_questions:
-                if q.kind != Question.Kind.MCQ:
-                    continue
-                num_options = random.choice([3, 4])
-                correct_index = random.randrange(num_options)
-                for opt_i in range(num_options):
-                    options_to_create.append(
-                        AnswerOption(
+                if q.kind == Question.Kind.MCQ:
+                    num_options = random.choice([3, 4])
+                    correct_index = random.randrange(num_options)
+
+                    for opt_i in range(num_options):
+                        options_to_create.append(
+                            AnswerOption(
+                                question=q,
+                                text=fake.sentence(nb_words=4).rstrip("."),
+                                is_correct=(opt_i == correct_index),
+                                order=opt_i + 1,
+                            )
+                        )
+                else:
+                    prompts_to_create.append(
+                        WritingPrompt(
                             question=q,
-                            text=fake.sentence(nb_words=4).rstrip("."),
-                            is_correct=(opt_i == correct_index),
-                            order=opt_i + 1,
+                            reference_text=fake.paragraph(nb_sentences=2),
                         )
                     )
 
-            # bulk create options
-            AnswerOption.objects.bulk_create(options_to_create)
+            if options_to_create:
+                AnswerOption.objects.bulk_create(options_to_create)
+
+            if prompts_to_create:
+                WritingPrompt.objects.bulk_create(prompts_to_create)
 
         learners = self._create_learners()
         self._create_progress(learners, themes, lessons)

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
 import { questionApi } from '~/api/question';
-import type { ApiLessonItem, LessonGrade, SubmitResponse } from '~/types/question';
+import type { ApiLessonItem, LessonGrade, SubmitResponse, SpellingIssue } from '~/types/question';
 import ExplanationCard from './ExplanationCard';
 import PastExplanationsCard from './PastExplanationsCard';
 import QuestionCard from './QuestionCard';
@@ -14,11 +15,21 @@ export default function LessonQuestionsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  // MCQ state
   const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
+
+  // Writing state
+  const [writtenAnswer, setWrittenAnswer] = useState('');
+
+  // Shared state
   const [submitted, setSubmitted] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [correctOptionId, setCorrectOptionId] = useState<number | null>(null);
+  const [spellingFeedback, setSpellingFeedback] = useState<SpellingIssue[]>([]);
+  const [referenceText, setReferenceText] = useState<string | null>(null);
+  const [currentIndex, setCurrentIndex] = useState<number>(-1);
 
+  /** Fetch next item */
   const {
     data: nextItem,
     isLoading,
@@ -32,6 +43,7 @@ export default function LessonQuestionsPage() {
     retry: false,
   });
 
+  /** Fetch ordered lesson items */
   const { data: items } = useQuery<ApiLessonItem[], Error>({
     queryKey: ['lesson-items', 'list', lessonId],
     queryFn: async () => questionApi.getItems(lessonId!),
@@ -39,9 +51,8 @@ export default function LessonQuestionsPage() {
     retry: false,
   });
 
+  /** Lesson complete = 404 on next item */
   const lessonComplete = Boolean(error && (error as unknown as MaybeHttpError).status === 404);
-
-  const [currentIndex, setCurrentIndex] = useState<number>(-1);
 
   const resolvedIndex = useMemo(() => {
     if (currentIndex >= 0) return currentIndex;
@@ -57,6 +68,7 @@ export default function LessonQuestionsPage() {
   const totalItems = items?.length ?? 0;
   const localComplete = totalItems > 0 && resolvedIndex >= totalItems;
 
+  /** Fetch lesson grade after completion */
   const {
     data: grade,
     isLoading: gradeLoading,
@@ -67,6 +79,7 @@ export default function LessonQuestionsPage() {
     enabled: !!lessonId && (lessonComplete || localComplete),
     retry: false,
   });
+
   const progressPercent = totalItems > 0 && resolvedIndex >= 0 ? Math.round((resolvedIndex / totalItems) * 100) : 0;
 
   const previousExplanations = useMemo(() => {
@@ -74,25 +87,36 @@ export default function LessonQuestionsPage() {
     return items.slice(0, resolvedIndex).filter((item) => item.kind === 'exp');
   }, [items, resolvedIndex]);
 
-  const mutation = useMutation<SubmitResponse, Error, number | null>({
-    mutationFn: async (selectedId) => {
+  /** Submit answer (MCQ or Writing) */
+  const mutation = useMutation<SubmitResponse, Error>({
+    mutationFn: async () => {
       if (!currentItem || currentItem.kind === 'exp') throw new Error('No question loaded');
-      return questionApi.submitAnswer(currentItem.id, selectedId);
+
+      if (currentItem.kind === 'mcq') {
+        return questionApi.submitAnswer(currentItem.id, {
+          selected_option_id: selectedOptionId!,
+        });
+      }
+
+      return questionApi.submitAnswer(currentItem.id, {
+        written_answer: writtenAnswer,
+      });
     },
     onSuccess: (res) => {
-      setIsCorrect(Boolean(res.is_correct));
+      setIsCorrect(res.is_correct ?? null);
       setCorrectOptionId(res.correct_option_id ?? null);
+      setSpellingFeedback(res.spelling_feedback ?? []);
+      setReferenceText(res.reference_text ?? null);
       setSubmitted(true);
 
-      // Invalidate queries to refetch updated data within curriculum, curriculum themes and user progress
+      // Keep curriculum & progress in sync
       queryClient.invalidateQueries({ queryKey: ['curriculum-theme-lessons'] });
       queryClient.invalidateQueries({ queryKey: ['curriculum'] });
       queryClient.invalidateQueries({ queryKey: ['users', 'me'] });
     },
   });
 
-  const mutationIsActive = ['loading', 'pending'].includes(String(mutation.status));
-  const isSubmitting = mutationIsActive || isFetching;
+  const isSubmitting = mutation.isPending || isFetching;
 
   const onSelect = (id: number) => {
     if (submitted || isSubmitting) return;
@@ -101,7 +125,9 @@ export default function LessonQuestionsPage() {
 
   const onSubmit = () => {
     if (isSubmitting || currentItem == null || currentItem.kind === 'exp') return;
-    mutation.mutate(selectedOptionId);
+    if (currentItem.kind === 'mcq' && selectedOptionId == null) return;
+    if (currentItem.kind === 'writing' && writtenAnswer.trim() === '') return;
+    mutation.mutate();
   };
 
   const onNext = async () => {
@@ -113,15 +139,49 @@ export default function LessonQuestionsPage() {
       return Math.min((idx >= 0 ? idx : 0) + 1, items.length);
     });
     setSelectedOptionId(null);
+    setWrittenAnswer('');
     setSubmitted(false);
     setIsCorrect(null);
     setCorrectOptionId(null);
+    setSpellingFeedback([]);
+    setReferenceText(null);
 
     if (currentIndex < 0) {
       await refetch();
     }
   };
 
+  /** Retake mutation: clears attempts and resets progress on the backend */
+  const retakeMutation = useMutation<{ detail: string }, Error, void>({
+    mutationFn: async () => questionApi.retakeLesson(lessonId!),
+    onSuccess: async () => {
+      setCurrentIndex(-1);
+      setSelectedOptionId(null);
+      setWrittenAnswer('');
+      setSubmitted(false);
+      setIsCorrect(null);
+      setCorrectOptionId(null);
+      setSpellingFeedback([]);
+      setReferenceText(null);
+
+      // Keeps curriculum & progress in sync
+      queryClient.invalidateQueries({ queryKey: ['curriculum-theme-lessons'] });
+      queryClient.invalidateQueries({ queryKey: ['curriculum'] });
+      queryClient.invalidateQueries({ queryKey: ['users', 'me'] });
+      queryClient.invalidateQueries({ queryKey: ['lesson-items', 'list', lessonId] });
+      queryClient.invalidateQueries({ queryKey: ['lesson-items', 'next', lessonId] });
+      queryClient.invalidateQueries({ queryKey: ['questions', 'grade', lessonId] });
+
+      // Refetch next item so the route shows the first question to answer
+      try {
+        await refetch();
+      } catch {
+        // ignore; refetch may throw if API returns unexpected result
+      }
+    },
+  });
+
+  /** Loading state */
   if (isLoading || isFetching) {
     return (
       <div className="bg-base-100 flex min-h-screen items-center justify-center p-8">
@@ -130,6 +190,7 @@ export default function LessonQuestionsPage() {
     );
   }
 
+  /** Lesson complete screen */
   if (lessonComplete || localComplete) {
     const scoreClass =
       grade && grade.percent >= 80 ? 'text-success' : grade && grade.percent >= 50 ? 'text-warning' : 'text-error';
@@ -163,9 +224,17 @@ export default function LessonQuestionsPage() {
                 </div>
               </div>
 
-              <div className="mt-6">
+              <div className="mt-6 flex gap-2">
                 <button className="btn btn-primary" onClick={() => navigate('/curriculum')}>
                   Back to curriculum
+                </button>
+
+                <button
+                  className="btn btn-outline"
+                  onClick={() => retakeMutation.mutate()}
+                  disabled={retakeMutation.isPending}
+                >
+                  {retakeMutation.isPending ? 'Starting retake…' : 'Retake lesson'}
                 </button>
               </div>
             </div>
@@ -197,7 +266,7 @@ export default function LessonQuestionsPage() {
 
   if (!currentItem) return null;
 
-  // Page wrapper only in the route (not in the card)
+  /** Normal question screen */
   return (
     <div className="bg-base-100 flex min-h-screen items-start justify-center p-8">
       <div className="flex w-full max-w-6xl flex-col items-start justify-center gap-6 lg:flex-row">
@@ -208,9 +277,13 @@ export default function LessonQuestionsPage() {
             lessonId={lessonId!}
             question={currentItem}
             selectedOptionId={selectedOptionId}
+            writtenAnswer={writtenAnswer}
+            onWritingChange={setWrittenAnswer}
             submitted={submitted}
             isCorrect={isCorrect}
             correctOptionId={correctOptionId}
+            spellingFeedback={spellingFeedback}
+            referenceText={referenceText}
             isSubmitting={isSubmitting}
             progressPercent={progressPercent}
             onSelect={onSelect}

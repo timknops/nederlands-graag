@@ -45,7 +45,7 @@ def move_explanations_back_to_questions(
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("questions", "0003_add_explanation_question_kind"),
+        ("questions", "0003_userquestionattempt_written_answer_and_more"),
     ]
 
     operations = [

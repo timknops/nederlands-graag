@@ -1,27 +1,60 @@
 import { useMemo } from 'react';
-import type { ApiQuestion } from '~/types/question';
+import type { ApiQuestion, SpellingIssue } from '~/types/question';
 import OptionButton from './OptionButton';
+import WritingAnswer from './WritingAnswer';
 
 type QuestionCardProps = {
   lessonId: string;
   question: ApiQuestion;
+
+  // MCQ
   selectedOptionId: number | null;
+
+  // Writing
+  writtenAnswer: string;
+  onWritingChange: (value: string) => void;
+
   submitted: boolean;
   isCorrect: boolean | null;
   correctOptionId: number | null;
+  spellingFeedback?: SpellingIssue[];
+  referenceText?: string | null;
+
   isSubmitting: boolean;
   progressPercent?: number;
+
   onSelect: (id: number) => void;
   onSubmit: () => void;
   onNext: () => void;
 };
 
+function questionTypeInformation(kind: ApiQuestion['kind']) {
+  switch (kind) {
+    case 'writing':
+      return {
+        title: 'Writing exercise',
+        instruction: 'Translate the following sentence into Dutch',
+      };
+    case 'mcq':
+      return {
+        title: 'Multiple choice question',
+        instruction: 'Choose the correct answer',
+      };
+    default:
+      return null;
+  }
+}
+
 export default function QuestionCard({
   question,
   selectedOptionId,
+  writtenAnswer,
+  onWritingChange,
   submitted,
   isCorrect,
   correctOptionId,
+  spellingFeedback,
+  referenceText,
   isSubmitting,
   progressPercent = 0,
   onSelect,
@@ -33,39 +66,52 @@ export default function QuestionCard({
     [question]
   );
 
-  return (
-    <div className="w-full max-w-3xl">
-      <div className="card bg-base-200 shadow-md">
-        <div className="card-body p-8">
-          <section className="mt-4">
-            <div className="mb-4">
-              <progress
-                className="progress progress-primary w-full"
-                value={String(progressPercent)}
-                max="100"
-                aria-label={`Progress ${progressPercent}%`}
-              />
-            </div>
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <h3 className="text-xl font-semibold">Question</h3>
-            </div>
-            <div className="prose pb-4">
-              <p className="text-lg font-medium">{question.text}</p>
-            </div>
+  const information = questionTypeInformation(question.kind);
 
+  return (
+    <div className="mx-auto w-full max-w-3xl space-y-6 text-center">
+      {/* Progress */}
+      <progress
+        className="progress progress-primary w-full"
+        value={progressPercent}
+        max={100}
+        aria-label={`Progress ${progressPercent}%`}
+      />
+
+      {/* Dynamic Title */}
+      {information && <h1 className="text-3xl font-semibold tracking-tight">{information.title}</h1>}
+
+      {/* Dynamic Instruction */}
+      {information && (
+        <div className="bg-base-100 text-base-content mx-auto rounded-lg px-6 py-3 font-semibold shadow-sm">
+          {information.instruction}
+        </div>
+      )}
+
+      {/* Question Card */}
+      <div className="card bg-base-100 text-left shadow-md">
+        <div className="card-body space-y-6 p-8">
+          {/* Question text */}
+          <div className="text-center">
+            <p className="text-lg font-medium">{question.text}</p>
+          </div>
+
+          {/* MCQ */}
+          {question.kind === 'mcq' && (
             <div className="grid gap-3">
               {sortedOptions.map((opt, idx) => {
                 const chosen = selectedOptionId === opt.id;
+
                 const feedback = submitted
                   ? {
-                      correct: correctOptionId != null ? opt.id === correctOptionId : isCorrect === true && chosen,
+                      correct: correctOptionId != null ? opt.id === correctOptionId : Boolean(isCorrect && chosen),
                       chosen,
                     }
                   : undefined;
 
                 return (
                   <OptionButton
-                    key={String(opt.id)}
+                    key={opt.id}
                     index={idx}
                     option={opt}
                     selected={chosen}
@@ -76,43 +122,56 @@ export default function QuestionCard({
                 );
               })}
             </div>
+          )}
 
-            <div className="mt-6 flex items-center gap-3">
-              {!submitted && (
-                <button
-                  className={`btn btn-primary ${selectedOptionId == null ? 'btn-disabled' : ''}`}
-                  disabled={selectedOptionId == null || isSubmitting}
-                  onClick={onSubmit}
-                >
-                  {isSubmitting ? 'Submitting...' : 'Submit'}
-                </button>
-              )}
+          {/* Writing */}
+          {question.kind === 'writing' && (
+            <WritingAnswer
+              value={writtenAnswer}
+              disabled={submitted || isSubmitting}
+              onChange={onWritingChange}
+              submitted={submitted}
+              isCorrect={isCorrect}
+              spellingFeedback={spellingFeedback}
+              referenceText={referenceText}
+            />
+          )}
 
-              {submitted && (
-                <button className="btn" onClick={onNext} disabled={isSubmitting}>
-                  {isSubmitting ? 'Loading...' : 'Next'}
-                </button>
-              )}
+          {/* Buttons */}
+          <div className="flex items-center justify-end gap-3 pt-4">
+            {!submitted && (
+              <button
+                className="btn btn-primary"
+                disabled={
+                  isSubmitting ||
+                  (question.kind === 'mcq' && selectedOptionId == null) ||
+                  (question.kind === 'writing' && writtenAnswer.trim() === '')
+                }
+                onClick={onSubmit}
+              >
+                {isSubmitting ? 'Submitting...' : 'Submit'}
+              </button>
+            )}
 
-              {submitted && isCorrect && (
-                <div className="alert alert-success shadow-sm">
-                  <div>
-                    <span className="font-medium">Correct!</span>
-                    <div className="text-sm">Good job — that is the correct answer.</div>
-                  </div>
-                </div>
-              )}
+            {submitted && (
+              <button className="btn" onClick={onNext} disabled={isSubmitting}>
+                {isSubmitting ? 'Loading...' : 'Next'}
+              </button>
+            )}
+          </div>
 
-              {submitted && isCorrect === false && (
-                <div className="alert alert-error shadow-sm">
-                  <div>
-                    <span className="font-medium">Incorrect</span>
-                    <div className="text-sm">Incorrect - better luck next time.</div>
-                  </div>
-                </div>
-              )}
+          {/* Feedback based on answer */}
+          {submitted && isCorrect === true && (
+            <div className="bg-success/10 text-success rounded-md px-4 py-3 text-center">
+              <span className="font-medium">Correct! Well done!</span>
             </div>
-          </section>
+          )}
+
+          {submitted && isCorrect === false && (
+            <div className="bg-error/10 text-error rounded-md px-4 py-3 text-center">
+              <span className="font-medium">Incorrect, better luck next time!</span>
+            </div>
+          )}
         </div>
       </div>
     </div>
