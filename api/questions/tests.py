@@ -11,6 +11,20 @@ from .api import questions_router
 from .factories import QuestionFactory
 from .models import Question, UserQuestionAttempt
 
+"""
+Tests for the questions API (MCQ + writing).
+
+Structure:
+- QuestionsApiMcqTests: tests for MCQ endpoints (list, next, submit, grade,
+- retake).
+- QuestionsApiWritingTests: existing tests for writing questions kept intact
+
+Notes:
+- Tests use Ninja's `TestClient` to exercise router-level behavior.
+- Auth is simulated by passing `user` and `session` to TestClient methods.
+- We cast QuerySet.first() results after asserting non-None to satisfy mypy.
+"""
+
 
 class QuestionsApiMcqTests(TestCase):
     """API tests for multiple-choice question endpoints (MCQ)."""
@@ -22,6 +36,11 @@ class QuestionsApiMcqTests(TestCase):
         self.default_session = {"active_role": "learner"}
 
     def test_list_mcq_questions_includes_options(self) -> None:
+        """
+        GET /lesson/{id}
+        - returns a list of questions for the lesson
+        - each MCQ question includes an `options` list
+        """
         lesson = LessonFactory()
         q = QuestionFactory(lesson=lesson, kind=Question.Kind.MCQ)
 
@@ -41,6 +60,13 @@ class QuestionsApiMcqTests(TestCase):
         self.assertGreaterEqual(len(item["options"]), 3)
 
     def test_get_next_unanswered_returns_first_unattempted(self) -> None:
+        """
+        GET /lesson/{id}/next
+        - When some questions have been attempted, returns the next
+        - unattempted one.
+        - We create two questions and an attempt for the first, expect second
+        - to be returned.
+        """
         lesson = LessonFactory()
         q1 = QuestionFactory(lesson=lesson, kind=Question.Kind.MCQ)
         q2 = QuestionFactory(lesson=lesson, kind=Question.Kind.MCQ)
@@ -63,6 +89,12 @@ class QuestionsApiMcqTests(TestCase):
         self.assertEqual(data["id"], q2.id)
 
     def test_submit_mcq_records_attempt_and_prevents_duplicates(self) -> None:
+        """
+        POST /{question_id}/submit
+        - Submitting an MCQ with a selected option creates an attempt row and
+          returns whether the answer was correct.
+        - A second submit for the same (learner, question) should return 409.
+        """
         lesson = LessonFactory()
         q = QuestionFactory(lesson=lesson, kind=Question.Kind.MCQ)
 
@@ -94,6 +126,10 @@ class QuestionsApiMcqTests(TestCase):
         self.assertEqual(resp2.status_code, 409)
 
     def test_grade_endpoint_reports_counts_and_percent(self) -> None:
+        """
+        GET /lesson/{id}/grade
+        - Verifies the grade summary logic: total, attempted, correct, percent.
+        """
         lesson = LessonFactory()
         q1 = QuestionFactory(lesson=lesson, kind=Question.Kind.MCQ)
         q2 = QuestionFactory(lesson=lesson, kind=Question.Kind.MCQ)
@@ -129,6 +165,12 @@ class QuestionsApiMcqTests(TestCase):
         self.assertEqual(data["percent"], 50)
 
     def test_retake_clears_attempts_and_resets_progress(self) -> None:
+        """
+        POST /lesson/{id}/retake
+        - Verifies that retake deletes attempts and resets LessonProgress.
+        - We create an attempt and a LessonProgress marked as completed,
+          POST to retake and then assert attempts are gone and progress reset.
+        """
         lesson = LessonFactory()
         q = QuestionFactory(lesson=lesson, kind=Question.Kind.MCQ)
         correct_opt = q.options.filter(is_correct=True).first()

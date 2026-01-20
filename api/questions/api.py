@@ -20,6 +20,7 @@ from .schemas import (
     SubmitAnswerOut,
 )
 
+# Router with session-based learner authentication injected
 questions_router = Router(tags=["questions"], auth=SessionAuthLearner())
 
 
@@ -32,11 +33,20 @@ def get_next_unanswered(
     request: HttpRequest,
     lesson_id: int,
 ) -> Question:
-    """Return the next question that has not been answered yet."""
+    """
+    Return the next unanswered, active question for the learner in a lesson.
+
+    Behavior:
+    - Uses the authenticated learner from `request.auth`.
+    - Excludes any questions the learner already has attempts for.
+    - Returns 404 when no unanswered questions remain (used by the client
+      to detect "lesson complete").
+    """
     user: User = request.auth  # type: ignore[attr-defined]
     learner: Learner = user.learner
     lesson = get_object_or_404(Lesson, id=lesson_id)
 
+    # Find question ids already attempted by learner. These will be excluded.
     attempted_ids = UserQuestionAttempt.objects.filter(
         learner=learner
     ).values_list("question_id", flat=True)
@@ -50,6 +60,7 @@ def get_next_unanswered(
     )
 
     if not q:
+        # No more unanswered questions
         raise HttpError(404, "No available questions for this learner/lesson")
 
     return q
@@ -64,7 +75,12 @@ def list_lesson_questions(
     request: HttpRequest,
     lesson_id: int,
 ) -> QuerySet[Question]:
-    """List all questions in a lesson, ordered, with options included."""
+    """
+    Return all questions for a lesson (ordered) including options.
+
+    This endpoint is primarily used by the frontend to render a progress
+    bar / compute the current index.
+    """
     # Auth handled by router
     lesson = get_object_or_404(Lesson, id=lesson_id)
 
@@ -81,6 +97,15 @@ def list_lesson_questions(
     summary="Get learner grade for a lesson",
 )
 def lesson_grade(request: HttpRequest, lesson_id: int) -> LessonGradeOut:
+    """
+    Compute a simple grade summary for the learner within a lesson.
+
+    Returns:
+    - total_questions: number of active questions in the lesson
+    - attempted: number of attempts learner made for questions in this lesson
+    - correct: number of attempts marked correct
+    - percent: integer percent correct (0 if no questions)
+    """
     user: User = request.auth  # type: ignore[attr-defined]
     learner: Learner = user.learner
     lesson = get_object_or_404(Lesson, id=lesson_id)
@@ -119,7 +144,18 @@ def submit_answer(
     question_id: int,
     payload: SubmitAnswerIn,
 ) -> SubmitAnswerOut:
-    """Record an attempt and return whether it was correct."""
+    """
+    Record an attempt for a question and return grading/feedback.
+
+    Flow:
+    1. Resolve learner and question.
+    2. Use the question-type registry to validate and grade the payload.
+    3. Create a UserQuestionAttempt row. If an attempt for (learner,question)
+       already exists the DB unique constraint triggers IntegrityError and we
+       return HTTP 409 so clients can handle "already attempted".
+    4. Recompute lesson progress (counts only active questions) and persist
+       it to `LessonProgress` using `update_or_create`.
+    """
     user: User = request.auth  # type: ignore[attr-defined]
     learner: Learner = user.learner
     question = get_object_or_404(Question, id=question_id)
@@ -193,11 +229,16 @@ def submit_answer(
 )
 def retake_lesson(request: HttpRequest, lesson_id: int) -> Dict[str, str]:
     """
-    Delete the learner's attempts for the given lesson and reset
-    LessonProgress.
+    Allow a learner to retake a lesson.
 
-    This enables the learner to retake questions and improves their
-    grade after retaking.
+    Implementation notes:
+    - Deletes all UserQuestionAttempt rows for the learner+lesson.
+    - Resets or creates a LessonProgress entry with zero progress and
+      completed=False.
+    - Wrapped in `transaction.atomic()` so the delete + reset are applied
+      atomically and the DB cannot observe a partial state.
+    - We intentionally delete attempts (rather than versioning) because
+      preserving history is not required for the current product behavior.
     """
     user: User = request.auth  # type: ignore[attr-defined]
     learner: Learner = user.learner
