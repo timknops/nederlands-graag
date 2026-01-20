@@ -46,6 +46,9 @@ export default function QuestionCard({
                 aria-label={`Progress ${progressPercent}%`}
               />
             </div>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h3 className="text-xl font-semibold">Question</h3>
+            </div>
             <div className="prose pb-4">
               <p className="text-lg font-medium">{question.text}</p>
             </div>

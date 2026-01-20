@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.db import models
 
 
@@ -6,7 +7,6 @@ class Question(models.Model):
 
     class Kind(models.TextChoices):
         MCQ = "mcq", "Multiple choice"
-        EXP = "exp", "Explanation"
 
     lesson = models.ForeignKey(
         "curriculum.Lesson",
@@ -31,6 +31,63 @@ class Question(models.Model):
 
     def __str__(self) -> str:
         return self.text[:80]
+
+    def clean(self) -> None:
+        super().clean()
+        if self.lesson_id:
+            explanations = Explanation.objects.filter(
+                lesson_id=self.lesson_id, order=self.order
+            )
+            if self.pk is not None:
+                explanations = explanations.exclude(pk=self.pk)
+            if explanations.exists():
+                error_message: str = (
+                    "Order already used by an explanation in this lesson."
+                )
+                raise ValidationError({"order": (error_message)})
+
+
+class Explanation(models.Model):
+    """Non-question lesson content shown between questions."""
+
+    lesson = models.ForeignKey(
+        "curriculum.Lesson",
+        on_delete=models.CASCADE,
+        related_name="explanations",
+    )
+    title = models.CharField(max_length=255, default="")
+    text = models.TextField()
+    order = models.PositiveIntegerField()
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["lesson", "order"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["lesson", "order"],
+                name="unique_lesson_explanation_order",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return self.title[:80] or self.text[:80]
+
+    def clean(self) -> None:
+        super().clean()
+        if self.lesson_id:
+            questions = Question.objects.filter(
+                lesson_id=self.lesson_id, order=self.order
+            )
+            if self.pk is not None:
+                questions = questions.exclude(pk=self.pk)
+            if questions.exists():
+                raise ValidationError(
+                    {
+                        "order": (
+                            "Order already used by a question in this lesson."
+                        )
+                    }
+                )
 
 
 class AnswerOption(models.Model):

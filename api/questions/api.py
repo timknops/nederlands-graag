@@ -2,7 +2,7 @@ from typing import List
 
 from curriculum.models import Lesson, LessonProgress
 from django.db import IntegrityError
-from django.db.models import QuerySet
+from django.db.models import Max, QuerySet
 from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -11,15 +11,59 @@ from ninja.errors import HttpError
 from users.auth import SessionAuthLearner
 from users.models import Learner, User
 
-from .models import AnswerOption, Question, UserQuestionAttempt
+from .models import AnswerOption, Explanation, Question, UserQuestionAttempt
 from .schemas import (
+    AnswerOptionOut,
     LessonGradeOut,
+    LessonItemOut,
     QuestionOut,
     SubmitAnswerIn,
     SubmitAnswerOut,
 )
 
 questions_router = Router(tags=["questions"], auth=SessionAuthLearner())
+
+
+def _serialize_question(question: Question) -> LessonItemOut:
+    return LessonItemOut(
+        id=question.id,
+        kind=question.kind,
+        order=question.order,
+        title=None,
+        text=question.text,
+        is_active=question.is_active,
+        options=[
+            AnswerOptionOut.from_orm(opt)
+            for opt in question.options.all().order_by("order")
+        ],
+    )
+
+
+def _serialize_explanation(explanation: Explanation) -> LessonItemOut:
+    return LessonItemOut(
+        id=explanation.id,
+        kind="exp",
+        order=explanation.order,
+        title=explanation.title,
+        text=explanation.text,
+        is_active=explanation.is_active,
+        options=[],
+    )
+
+
+def _get_ordered_items(lesson: Lesson) -> list[LessonItemOut]:
+    questions = (
+        Question.objects.filter(lesson=lesson, is_active=True)
+        .prefetch_related("options")
+        .order_by("order")
+    )
+    explanations = Explanation.objects.filter(
+        lesson=lesson, is_active=True
+    ).order_by("order")
+
+    items = [_serialize_question(q) for q in questions]
+    items += [_serialize_explanation(e) for e in explanations]
+    return sorted(items, key=lambda item: item.order)
 
 
 @questions_router.get(
@@ -50,6 +94,47 @@ def get_next_unanswered(
     if not q:
         raise HttpError(404, "No available questions for this learner/lesson")
     return q
+
+
+@questions_router.get(
+    "lesson/{lesson_id}/items",
+    response=List[LessonItemOut],
+    summary="List ordered lesson items (questions and explanations)",
+)
+def list_lesson_items(
+    request: HttpRequest,
+    lesson_id: int,
+) -> list[LessonItemOut]:
+    lesson = get_object_or_404(Lesson, id=lesson_id)
+    return _get_ordered_items(lesson)
+
+
+@questions_router.get(
+    "lesson/{lesson_id}/next-item",
+    response=LessonItemOut,
+    summary="Next lesson item after last answered question",
+)
+def get_next_item_after_last_answer(
+    request: HttpRequest,
+    lesson_id: int,
+) -> LessonItemOut:
+    user: User = request.auth  # type: ignore[attr-defined]
+    learner: Learner = user.learner
+    lesson = get_object_or_404(Lesson, id=lesson_id)
+
+    last_order = (
+        UserQuestionAttempt.objects.filter(
+            learner=learner, question__lesson=lesson
+        )
+        .aggregate(max_order=Max("question__order"))
+        .get("max_order")
+    )
+
+    for item in _get_ordered_items(lesson):
+        if last_order is None or item.order > last_order:
+            return item
+
+    raise HttpError(404, "No available items for this learner/lesson")
 
 
 @questions_router.get(

@@ -16,7 +16,12 @@ from django.contrib.sites.models import Site
 from django.core.management.base import BaseCommand
 from django.db.models import Max
 from faker import Faker
-from questions.models import AnswerOption, Question, UserQuestionAttempt
+from questions.models import (
+    AnswerOption,
+    Explanation,
+    Question,
+    UserQuestionAttempt,
+)
 from teaching.models import PermissionStatus, Teacher, TeacherPermission
 from users.factories import AdminFactory, LearnerFactory, PermissionFactory
 from users.models import Learner, User
@@ -30,7 +35,7 @@ LESSONS_PER_THEME_MAX = 30
 UNPUBLISHED_LESSONS_PER_THEME = 2
 NUM_LEARNERS = 3
 NUM_TEACHERS = 2
-QUESTIONS_PER_PUBLISHED_LESSON = 2
+QUESTIONS_PER_PUBLISHED_LESSON = 3
 
 fake = Faker()
 
@@ -90,42 +95,57 @@ class Command(BaseCommand):
         ]
         for lesson in published_lessons:
             # compute max order for this lesson (in case DB not cleared)
-            max_order = (
+            question_max = (
                 Question.objects.filter(lesson=lesson)
                 .aggregate(Max("order"))
                 .get("order__max")
             ) or 0
+            explanation_max = (
+                Explanation.objects.filter(lesson=lesson)
+                .aggregate(Max("order"))
+                .get("order__max")
+            ) or 0
+            max_order = max(question_max, explanation_max)
 
             # build Question objects for this lesson
             questions_to_create: List[Question] = []
 
-            # Add an Explanation question at the start
-            exp_q = Question(
+            # Add intro explanation at the start
+            Explanation.objects.create(
                 lesson=lesson,
+                title="Introduction",
                 text=fake.paragraph(nb_sentences=3),
-                kind=Question.Kind.EXP,
                 order=max_order + 1,
                 is_active=True,
             )
-            questions_to_create.append(exp_q)
 
             # Add multiple choice questions
             for i in range(QUESTIONS_PER_PUBLISHED_LESSON):
+                mid_offset = 1 if i >= 1 else 0
                 q = Question(
                     lesson=lesson,
                     text=fake.sentence(nb_words=6).rstrip("."),
                     kind=Question.Kind.MCQ,
-                    order=max_order + i + 2,
+                    order=max_order + 2 + i + mid_offset,
                     is_active=True,
                 )
                 questions_to_create.append(q)
+
+            # Add mid-lesson explanation after the first question
+            Explanation.objects.create(
+                lesson=lesson,
+                title="Key ideas",
+                text=fake.paragraph(nb_sentences=3),
+                order=max_order + 3,
+                is_active=True,
+            )
 
             # bulk create the questions
             Question.objects.bulk_create(questions_to_create)
 
             created_questions = list(
                 Question.objects.filter(lesson=lesson).order_by("order")
-            )[-(QUESTIONS_PER_PUBLISHED_LESSON + 1) :]
+            )[-QUESTIONS_PER_PUBLISHED_LESSON:]
 
             # build AnswerOption objects for created MCQ question only (no EXP)
             options_to_create: List[AnswerOption] = []

@@ -1,7 +1,7 @@
 # type: ignore
 from django.contrib import admin
 
-from .models import AnswerOption, Question, UserQuestionAttempt
+from .models import AnswerOption, Explanation, Question, UserQuestionAttempt
 
 
 class AnswerOptionInline(admin.TabularInline):
@@ -26,10 +26,39 @@ class QuestionAdmin(admin.ModelAdmin):
     inlines = (AnswerOptionInline,)
     raw_id_fields = ("lesson",)
 
+    def save_model(self, request, obj, form, change):
+        obj.full_clean()
+        super().save_model(request, obj, form, change)
+
     def short_text(self, obj):
         return obj.text[:80]
 
     short_text.short_description = "text"
+
+
+@admin.register(Explanation)
+class ExplanationAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "lesson",
+        "order",
+        "title",
+        "short_text",
+        "is_active",
+    )
+    list_filter = ("is_active",)
+    search_fields = ("title", "text")
+    ordering = ("lesson", "order")
+    raw_id_fields = ("lesson",)
+
+    def short_text(self, obj):
+        return obj.text[:80]
+
+    short_text.short_description = "text"
+
+    def save_model(self, request, obj, form, change):
+        obj.full_clean()
+        super().save_model(request, obj, form, change)
 
 
 @admin.register(UserQuestionAttempt)
