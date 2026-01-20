@@ -1,5 +1,5 @@
 function getApiBase(): string {
-  return '/api/v1';
+  return import.meta.env.DEV ? 'http://localhost:8000/api/v1' : '/api/v1';
 }
 export class ApiError extends Error {
   constructor(
