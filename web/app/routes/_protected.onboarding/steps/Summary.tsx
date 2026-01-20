@@ -5,6 +5,8 @@ type SummaryProps = {
 };
 
 export default function Summary({ data }: SummaryProps) {
+  const teacherEmails = data.teacherEmails ?? [];
+
   return (
     <>
       <h2 className="card-title mb-4 text-2xl">Review your choices</h2>
@@ -24,12 +26,11 @@ export default function Summary({ data }: SummaryProps) {
           {data.learningGoals.length > 0 ? data.learningGoals.join(', ') : 'No goals selected'}
         </li>
         <li>
-          <strong>Teacher Feedback:</strong> {data.teacherPermission ? 'Allowed' : 'Not allowed'}
+          <strong>Teacher Feedback:</strong> {teacherEmails.length > 0 ? 'Allowed' : 'Not allowed'}
         </li>
-        {data.teacherPermission && (
+        {teacherEmails.length > 0 && (
           <li>
-            <strong>Teacher Emails:</strong>{' '}
-            {data.teacherEmails && data.teacherEmails.length > 0 ? data.teacherEmails.join(', ') : 'No teachers added'}
+            <strong>Teacher Emails:</strong> {teacherEmails.join(', ')}
           </li>
         )}
       </ul>
