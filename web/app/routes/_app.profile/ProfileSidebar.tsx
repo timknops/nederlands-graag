@@ -24,7 +24,7 @@ const ProfileSidebar: React.FC<Props> = ({
   const { isLight, setTheme } = useTheme();
 
   return (
-    <aside className="card bg-base-100 shadow-md">
+    <aside className="card bg-base-200 ring-base-300 ring-2">
       <div className="card-body">
         {/* avatar + name */}
         <div className="mb-4 flex items-center gap-4">

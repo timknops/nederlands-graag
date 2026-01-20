@@ -1,7 +1,9 @@
 import { Link } from 'react-router';
 import { LANGUAGE_LEVELS, type LanguageLevel, type LessonWithProgress } from '~/types/curriculum';
 
-function getDifficultyLevel(lessonLevel: LanguageLevel, userLevel: LanguageLevel) {
+export type DifficultyLevel = 'easy' | 'current' | 'stretch' | 'challenging' | 'advanced';
+
+function getDifficultyLevel(lessonLevel: LanguageLevel, userLevel: LanguageLevel): DifficultyLevel {
   const lessonIndex = LANGUAGE_LEVELS.indexOf(lessonLevel);
   const userIndex = LANGUAGE_LEVELS.indexOf(userLevel);
   const diff = lessonIndex - userIndex;
@@ -13,7 +15,7 @@ function getDifficultyLevel(lessonLevel: LanguageLevel, userLevel: LanguageLevel
   return 'advanced';
 }
 
-const accentColors = {
+const accentColors: Record<DifficultyLevel, string> = {
   easy: 'bg-base-300',
   current: 'bg-info',
   stretch: 'bg-warning',
@@ -21,7 +23,7 @@ const accentColors = {
   advanced: 'bg-primary',
 };
 
-const badgeColors = {
+const badgeColors: Record<DifficultyLevel, string> = {
   easy: 'badge-ghost',
   current: 'badge-info',
   stretch: 'badge-warning',

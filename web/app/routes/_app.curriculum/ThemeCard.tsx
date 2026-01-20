@@ -12,7 +12,11 @@ export default function ThemeCard({ theme }: { theme: Theme }) {
       className="group ring-base-300 hover:ring-primary block overflow-hidden rounded-xl ring-2 transition-all duration-200 hover:-translate-y-1 hover:ring-2"
     >
       <div className="relative">
-        <img src={`https://picsum.photos/seed/theme-${theme.id}/400/200`} alt="" className="h-36 w-full object-cover" />
+        <img
+          src={`https://picsum.photos/seed/theme-${theme.id}/400/200`}
+          alt=""
+          className={`h-36 w-full object-cover transition-all ${allCompleted ? 'brightness-30' : ''}`}
+        />
 
         {/* Progress bar at bottom of image, need to be custom instead of daisyui progress bar, because we need to make the corners square */}
         <div className="bg-base-300 absolute right-0 bottom-0 left-0 h-1 border-0">

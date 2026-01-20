@@ -1,11 +1,10 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { getCurrentUser, logoutUser } from './api/user';
-import { useQueryClient } from '@tanstack/react-query';
-
-type User = { username: string; email?: string };
+import React, { createContext, useContext } from 'react';
+import { currentUserQueryOptions, logoutUser } from './api/user';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Me } from '~/types/user';
 
 type AuthContextValue = {
-  user: User | null;
+  user: Me | undefined;
   loading: boolean;
   refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
@@ -14,43 +13,17 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
   const queryClient = useQueryClient();
+  const { data: user, isLoading: loading, refetch } = useQuery(currentUserQueryOptions);
 
   async function refreshUser() {
-    try {
-      const me = await getCurrentUser();
-      setUser(me);
-    } catch {
-      setUser(null);
-    }
+    await refetch();
   }
 
   async function logout() {
-    queryClient.clear();
     await logoutUser();
-    setUser(null);
+    queryClient.clear();
   }
-
-  useEffect(() => {
-    let cancelled = false;
-
-    (async () => {
-      try {
-        const u = await getCurrentUser();
-        if (!cancelled) setUser(u);
-      } catch {
-        if (!cancelled) setUser(null);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   return <AuthContext.Provider value={{ user, loading, refreshUser, logout }}>{children}</AuthContext.Provider>;
 }
