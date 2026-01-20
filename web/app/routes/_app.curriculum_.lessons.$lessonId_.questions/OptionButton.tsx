@@ -18,10 +18,22 @@ function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(' ');
 }
 
+/**
+ * OptionButton
+ *
+ * Renders a single MCQ option as a button with:
+ * - an alphabetical label
+ * - the option text
+ * - visual states for selected / correct / incorrect
+ *
+ * Accessibility:
+ * - uses `aria-pressed` to indicate toggle-like selection state
+ * - `disabled` disables interaction and applies dimming styles
+ */
 export default function OptionButton({ option, index, selected, disabled, onSelect, feedback }: OptionButtonProps) {
   const base = 'btn w-full text-left justify-start transition-colors duration-150';
 
-  // Determine state classes in a clear, non-nested way
+  // Chooose classes based on feedback (final state shown after submit)
   const feedbackState = feedback
     ? feedback.correct
       ? 'btn-success text-white'
@@ -30,6 +42,7 @@ export default function OptionButton({ option, index, selected, disabled, onSele
         : 'btn-ghost'
     : null;
 
+  // Idle state classes (before submit)
   const idleState = !feedback
     ? selected
       ? 'btn-primary text-white border-0 hover:bg-primary hover:text-white'
@@ -42,6 +55,7 @@ export default function OptionButton({ option, index, selected, disabled, onSele
 
   const letterBgClass = selected ? 'bg-white text-primary' : 'bg-base-100 text-base-content/80';
 
+  // Covert index to letter (0 -> A, 1 -> B, etc.)
   const letter = String.fromCharCode(65 + (index % 26));
 
   const textColorClass =
@@ -65,6 +79,7 @@ export default function OptionButton({ option, index, selected, disabled, onSele
           <div className={textColorClass}>{option.text}</div>
         </div>
 
+        {/* Show an icon only if this option was chosen */}
         {feedback?.chosen && (
           <div className="ml-2">
             {feedback.correct ? (

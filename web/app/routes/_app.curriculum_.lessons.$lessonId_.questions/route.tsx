@@ -9,6 +9,21 @@ import QuestionCard from './QuestionCard';
 
 type MaybeHttpError = { status?: number };
 
+/**
+ * LessonQuestionsPage
+ *
+ * Top-level route component for answering questions in a lesson.
+ * Responsibilities:
+ * - fetch the next unanswered question
+ * - fetch all questions for progress calculation
+ * - submit answers (MCQ / writing)
+ * - show lesson-complete screen with grade + retake button
+ *
+ * Notes:
+ * - All react-query calls are guarded by `enabled: !!lessonId` so
+ *   the loader must supply a route param `lessonId`.
+ * - Lesson completion is detected via a 404 response from the `next` API.
+ */
 export default function LessonQuestionsPage() {
   const { lessonId } = useParams<{ lessonId: string }>();
   const navigate = useNavigate();
@@ -27,7 +42,10 @@ export default function LessonQuestionsPage() {
   const [spellingFeedback, setSpellingFeedback] = useState<SpellingIssue[]>([]);
   const [referenceText, setReferenceText] = useState<string | null>(null);
 
-  /** Fetch next question */
+  /** Fetch next question
+   * - returns 404 when there are no unanswered questions,
+   *   which we treat as "lesson complete".
+   */
   const {
     data: question,
     isLoading,
@@ -41,7 +59,9 @@ export default function LessonQuestionsPage() {
     retry: false,
   });
 
-  /** Fetch all questions for the progress bar */
+  /** Fetch all questions for the progress bar.
+   *  Used to compute the percentage and the current index.
+   */
   const { data: allQuestions } = useQuery<ApiQuestion[], Error>({
     queryKey: ['questions', 'list', lessonId],
     queryFn: async () => questionApi.getList(lessonId!),
@@ -49,7 +69,9 @@ export default function LessonQuestionsPage() {
     retry: false,
   });
 
-  /** Lesson complete = 404 on next question */
+  /** Lesson complete detection:
+   * The `next` API returns 404 when no unanswered questions remain.
+   */
   const lessonComplete = Boolean(error && (error as unknown as MaybeHttpError).status === 404);
 
   /** Fetch lesson grade after completion */
@@ -64,7 +86,11 @@ export default function LessonQuestionsPage() {
     retry: false,
   });
 
-  /** Progress calculation */
+  /** Progress calculation
+   * - `totalQuestions`: number of active questions in the lesson
+   * - `currentIndex`: position of the currently shown question within `allQuestions`
+   * - `progressPercent`: percent to feed the progress bar
+   */
   const totalQuestions = allQuestions?.length ?? 0;
   const currentIndex =
     question && allQuestions && allQuestions.length > 0
@@ -76,7 +102,11 @@ export default function LessonQuestionsPage() {
 
   const progressPercent = totalQuestions > 0 ? Math.round((currentIndex / totalQuestions) * 100) : 0;
 
-  /** Submit answer (MCQ or Writing) */
+  /** Submit answer (MCQ or Writing)
+   * - uses QuestionType handlers via API wrapper
+   * - on success: show feedback and update UI state
+   * - also invalidate curriculum-related caches so lesson cards reflect progress
+   */
   const mutation = useMutation<SubmitResponse, Error>({
     mutationFn: async () => {
       if (!question) throw new Error('No question loaded');
@@ -98,7 +128,7 @@ export default function LessonQuestionsPage() {
       setReferenceText(res.reference_text ?? null);
       setSubmitted(true);
 
-      // Keep curriculum & progress in sync
+      // Invalidate queries that show lesson progress so other views update correctly
       queryClient.invalidateQueries({ queryKey: ['curriculum-theme-lessons'] });
       queryClient.invalidateQueries({ queryKey: ['curriculum'] });
       queryClient.invalidateQueries({ queryKey: ['users', 'me'] });
@@ -120,6 +150,7 @@ export default function LessonQuestionsPage() {
   const onNext = async () => {
     const res = await refetch();
     if (res.data) {
+      // Reset local UI state for the next question
       setSelectedOptionId(null);
       setWrittenAnswer('');
       setSubmitted(false);
@@ -134,7 +165,7 @@ export default function LessonQuestionsPage() {
   const retakeMutation = useMutation<{ detail: string }, Error, void>({
     mutationFn: async () => questionApi.retakeLesson(lessonId!),
     onSuccess: async () => {
-      // Keeps curriculum & progress in sync
+      // Invalidate curriculum-related caches so lesson cards reflect progress
       queryClient.invalidateQueries({ queryKey: ['curriculum-theme-lessons'] });
       queryClient.invalidateQueries({ queryKey: ['curriculum'] });
       queryClient.invalidateQueries({ queryKey: ['users', 'me'] });

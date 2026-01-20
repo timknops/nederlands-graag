@@ -28,6 +28,10 @@ type QuestionCardProps = {
   onNext: () => void;
 };
 
+/**
+ * Returns a small object describing the question type UI text.
+ * Kept local to avoid duplicating strings in markup.
+ */
 function questionTypeInformation(kind: ApiQuestion['kind']) {
   switch (kind) {
     case 'writing':
@@ -45,6 +49,16 @@ function questionTypeInformation(kind: ApiQuestion['kind']) {
   }
 }
 
+/**
+ * QuestionCard
+ *
+ * Renders a single question view. Handles:
+ * - progress bar at top
+ * - dynamic title/instruction by question type
+ * - MCQ: list of OptionButton components (sorted by `order`)
+ * - Writing: a `WritingAnswer` editor (separate component)
+ * - Submit/Next button logic and feedback messages
+ */
 export default function QuestionCard({
   question,
   selectedOptionId,
@@ -61,6 +75,7 @@ export default function QuestionCard({
   onSubmit,
   onNext,
 }: QuestionCardProps) {
+  // Sort options by `order` field for consistent display
   const sortedOptions = useMemo(
     () => [...question.options].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
     [question]
@@ -70,7 +85,7 @@ export default function QuestionCard({
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 text-center">
-      {/* Progress */}
+      {/* Progress bar*/}
       <progress
         className="progress progress-primary w-full"
         value={progressPercent}
@@ -96,12 +111,13 @@ export default function QuestionCard({
             <p className="text-lg font-medium">{question.text}</p>
           </div>
 
-          {/* MCQ */}
+          {/* MCQ: render a grid of OptionButton components */}
           {question.kind === 'mcq' && (
             <div className="grid gap-3">
               {sortedOptions.map((opt, idx) => {
                 const chosen = selectedOptionId === opt.id;
 
+                // Determine feedback to pass to OptionButton
                 const feedback = submitted
                   ? {
                       correct: correctOptionId != null ? opt.id === correctOptionId : Boolean(isCorrect && chosen),
@@ -137,12 +153,13 @@ export default function QuestionCard({
             />
           )}
 
-          {/* Buttons */}
+          {/* Buttons: Submit shown before submitting, Next shown after submit */}
           <div className="flex items-center justify-end gap-3 pt-4">
             {!submitted && (
               <button
                 className="btn btn-primary"
                 disabled={
+                  // Disable while submitting or if no answer selected
                   isSubmitting ||
                   (question.kind === 'mcq' && selectedOptionId == null) ||
                   (question.kind === 'writing' && writtenAnswer.trim() === '')
