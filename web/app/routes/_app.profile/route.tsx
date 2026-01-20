@@ -1,19 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type {
-  CurrentUser,
-  ProfileEditableField,
-  ProfileEditableValue,
-  ProfileTab,
-  ProfileUpdatePayload,
-  UserProfile,
-} from '~/types/profile';
+import type { CurrentUser, ProfileTab, ProfileUpdatePayload, UserProfile } from '~/types/profile';
 import { LANGUAGE_LEVELS } from '~/types/curriculum';
 
 import ProfileSidebar from './ProfileSidebar';
 import ProfileForm from './ProfileForm';
 import ProgressTab from './ProgressTab';
+import NotificationTab from './NotificationTab';
 
 import { profileApi } from '~/api/profile';
 import { currentUserQueryOptions } from '~/api/user';
@@ -26,13 +20,23 @@ const LANGUAGE_OPTIONS = [
 
 const LEVEL_OPTIONS = LANGUAGE_LEVELS.map((value) => ({ value, label: value }));
 
+export type ProfileEditableField =
+  | 'username'
+  | 'email'
+  | 'first_name'
+  | 'last_name'
+  | 'native_language'
+  | 'language_level'
+  | 'learning_goals';
+
+export type ProfileEditableValue = string | string[];
+
 const ProfilePage: React.FC = () => {
   const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<ProfileTab>('profile');
   const [form, setForm] = useState<UserProfile | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [notificationsMuted, setNotificationsMuted] = useState(false);
 
   const { data: me, isLoading: meLoading, error: meError } = useQuery(currentUserQueryOptions);
 
@@ -72,6 +76,28 @@ const ProfilePage: React.FC = () => {
     if (profile) setForm(profile);
   }, [profile]);
 
+  const { data: reminderSettings } = useQuery({
+    queryKey: ['reminders', 'me'],
+    queryFn: profileApi.getReminders,
+    enabled: !!me,
+  });
+
+  const remindersEnabled = reminderSettings?.enabled ?? false;
+
+  const { data: reminderHistory = [] } = useQuery({
+    queryKey: ['reminders', 'history'],
+    queryFn: profileApi.getReminderHistory,
+    enabled: !!me && activeTab === 'notifications',
+  });
+
+  const remindersMutation = useMutation({
+    mutationFn: (enabled: boolean) => profileApi.updateReminders({ enabled }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['reminders', 'me'], data);
+      queryClient.invalidateQueries({ queryKey: ['reminders', 'history'] });
+    },
+  });
+
   const hasChanges = useMemo(() => {
     if (!profile || !form) return false;
     return (
@@ -91,7 +117,6 @@ const ProfilePage: React.FC = () => {
       setForm(updated);
       queryClient.setQueryData(['profile', 'me'], updated);
 
-      // keep /auth/me cache in sync
       queryClient.setQueryData<CurrentUser>(['currentUser'], (prev) =>
         prev ? { ...prev, username: updated.username, email: updated.email } : prev
       );
@@ -104,7 +129,6 @@ const ProfilePage: React.FC = () => {
     const updated: UserProfile = { ...form, [field]: value } as UserProfile;
     setForm(updated);
 
-    // only validate string fields
     if (typeof value !== 'string') return;
 
     let errorMsg = '';
@@ -190,14 +214,7 @@ const ProfilePage: React.FC = () => {
   return (
     <div className="flex flex-1 justify-center">
       <div className="grid w-full max-w-6xl grid-cols-1 gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <ProfileSidebar
-          profile={form}
-          initials={initials}
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          notificationsMuted={notificationsMuted}
-          onToggleNotifications={setNotificationsMuted}
-        />
+        <ProfileSidebar profile={form} initials={initials} activeTab={activeTab} onTabChange={setActiveTab} />
 
         <main className="card bg-base-200 ring-base-300 ring-2">
           <div className="card-body">
@@ -218,8 +235,15 @@ const ProfilePage: React.FC = () => {
                 isSaving={saveMutation.isPending}
                 canSave={canSave}
               />
-            ) : (
+            ) : activeTab === 'progress' ? (
               <ProgressTab completedLessons={completedLessons} />
+            ) : (
+              <NotificationTab
+                enabled={remindersEnabled}
+                onToggle={(enabled) => remindersMutation.mutate(enabled)}
+                history={reminderHistory}
+                isSaving={remindersMutation.isPending}
+              />
             )}
           </div>
         </main>

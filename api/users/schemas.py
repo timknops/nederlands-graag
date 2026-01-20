@@ -96,3 +96,13 @@ class UserOut(Schema):
     username: str
     email: EmailStr
     language_level: Optional[LanguageLevel] = None
+
+
+class ReminderSettingsIn(Schema):
+    enabled: bool
+
+
+class ReminderHistoryItemOut(Schema):
+    id: int
+    subject: str
+    sent_at: datetime

@@ -1,4 +1,6 @@
-from typing import List
+from __future__ import annotations
+
+from typing import Dict, List
 
 from curriculum.models import LessonProgress
 from django.conf import settings
@@ -15,12 +17,14 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from ninja import Router
 from ninja.errors import HttpError
 
-from .models import Learner, Permission, User
+from .models import Learner, Permission, ReminderEmailLog, User
 from .schemas import (
     LearnerOut,
     LessonProgressOut,
     LoginIn,
     OnboardingIn,
+    ReminderHistoryItemOut,
+    ReminderSettingsIn,
     SignupIn,
     UserOut,
     UserProfileIn,
@@ -275,3 +279,42 @@ def onboarding_status(request: HttpRequest) -> dict[str, bool]:
     return {
         "completed": bool(getattr(request.user, "onboarding_completed", False))
     }
+
+
+@profile_router.get("/me/reminders")
+def get_my_reminder_settings(request: HttpRequest) -> Dict[str, bool]:
+    user = _require_learner_user(request)
+    learner = Learner.objects.get(user=user)
+    return {"enabled": learner.reminders_enabled}
+
+
+@profile_router.put("/me/reminders")
+def update_my_reminder_settings(
+    request: HttpRequest, payload: ReminderSettingsIn
+) -> Dict[str, bool]:
+    user = _require_learner_user(request)
+    learner = Learner.objects.get(user=user)
+    learner.reminders_enabled = payload.enabled
+    learner.save()
+    return {"enabled": learner.reminders_enabled}
+
+
+@profile_router.get(
+    "/me/reminders/history", response=List[ReminderHistoryItemOut]
+)
+def my_reminder_history(
+    request: HttpRequest,
+) -> List[ReminderHistoryItemOut]:
+    user = _require_learner_user(request)
+    learner = Learner.objects.get(user=user)
+
+    logs = ReminderEmailLog.objects.filter(learner=learner).order_by(
+        "-sent_at"
+    )[:50]
+
+    return [
+        ReminderHistoryItemOut(
+            id=log.id, subject=log.subject, sent_at=log.sent_at
+        )
+        for log in logs
+    ]
