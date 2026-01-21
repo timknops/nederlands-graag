@@ -24,6 +24,7 @@ class LessonProgressOut(Schema):
     progress: int
     completed: bool
     completed_at: Optional[datetime]
+    has_feedback: bool
 
 
 class AttemptFeedbackOut(Schema):

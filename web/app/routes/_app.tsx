@@ -24,7 +24,7 @@ export default function AppLayout() {
   if (!me) return <Navigate to="/login" replace />;
 
   if (me.active_role === 'teacher') {
-    return <Navigate to="/teacher/dashboard" replace />;
+    return <Navigate to="/learners" replace />;
   }
 
   if (status && !status.completed) {

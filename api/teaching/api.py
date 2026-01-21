@@ -76,6 +76,13 @@ def list_learner_lessons(
         .order_by("-completed_at")
     )
 
+    lessons_with_feedback = set(
+        TeacherFeedback.objects.filter(
+            teacher=teacher,
+            attempt__learner=learner,
+        ).values_list("attempt__question__lesson_id", flat=True)
+    )
+
     return [
         LessonProgressOut(
             lesson_id=p.lesson.id,
@@ -85,6 +92,7 @@ def list_learner_lessons(
             progress=p.progress,
             completed=p.completed,
             completed_at=p.completed_at,
+            has_feedback=p.lesson.id in lessons_with_feedback,
         )
         for p in progress_records
     ]
@@ -98,7 +106,8 @@ def _get_answer_display(attempt: UserQuestionAttempt) -> str:
             if attempt.selected_option
             else "No answer"
         )
-    # Future question types can be handled here
+    if attempt.question.kind == Question.Kind.WRITING:
+        return attempt.written_answer or "No answer"
     return "Unknown answer type"
 
 
@@ -107,7 +116,12 @@ def _get_correct_answer_display(question: Question) -> str:
     if question.kind == Question.Kind.MCQ:
         correct_option = question.options.filter(is_correct=True).first()
         return correct_option.text if correct_option else "No correct answer"
-    # Future question types can be handled here
+    if question.kind == Question.Kind.WRITING:
+        if hasattr(question, "writing_prompt") and question.writing_prompt:
+            return (
+                question.writing_prompt.reference_text or "No reference text"
+            )
+        return "No reference text"
     return "Unknown answer type"
 
 
@@ -135,7 +149,12 @@ def get_lesson_review(
         UserQuestionAttempt.objects.filter(
             learner=learner, question__lesson_id=lesson_id
         )
-        .select_related("question", "selected_option", "teacher_feedback")
+        .select_related(
+            "question",
+            "selected_option",
+            "teacher_feedback",
+            "question__writing_prompt",
+        )
         .prefetch_related("question__options")
         .order_by("question__order")
     )

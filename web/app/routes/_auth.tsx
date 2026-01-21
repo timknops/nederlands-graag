@@ -31,7 +31,7 @@ export default function AuthLayout() {
     );
   }
 
-  if (me.active_role === 'teacher') return <Navigate to="/teacher/dashboard" replace />;
+  if (me.active_role === 'teacher') return <Navigate to="/learners" replace />;
   if (!onboarding?.completed) return <Navigate to="/onboarding" replace />;
   return <Navigate to="/curriculum" replace />;
 }

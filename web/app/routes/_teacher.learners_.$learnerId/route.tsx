@@ -106,6 +106,7 @@ export default function TeacherLearnerDetail() {
                 <th>Theme</th>
                 <th>Level</th>
                 <th>Completed</th>
+                <th>Feedback</th>
               </tr>
             </thead>
             <tbody className="divide-base-300 divide-y">
@@ -129,6 +130,13 @@ export default function TeacherLearnerDetail() {
                       <span className="text-base-content/60">{new Date(lesson.completed_at).toLocaleDateString()}</span>
                     ) : (
                       <span className="text-base-content/40">—</span>
+                    )}
+                  </td>
+                  <td>
+                    {lesson.has_feedback ? (
+                      <span className="badge badge-success badge-sm">Given</span>
+                    ) : (
+                      <span className="badge badge-ghost badge-sm">Pending</span>
                     )}
                   </td>
                 </tr>

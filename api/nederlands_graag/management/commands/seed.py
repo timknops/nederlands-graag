@@ -452,6 +452,7 @@ class Command(BaseCommand):
                 # Get questions for this lesson
                 questions = list(
                     Question.objects.filter(lesson=lesson, is_active=True)
+                    .select_related("writing_prompt")
                     .prefetch_related("options")
                     .order_by("order")
                 )
@@ -471,34 +472,63 @@ class Command(BaseCommand):
                 questions_to_answer = questions[:num_to_answer]
 
                 for question in questions_to_answer:
-                    options = list(question.options.all())
-                    if not options:
-                        continue
+                    if question.kind == Question.Kind.MCQ:
+                        options = list(question.options.all())
+                        if not options:
+                            continue
 
-                    # Pick an answer - 70% chance of correct answer
-                    if random.random() < 0.7:
-                        correct_opts = [o for o in options if o.is_correct]
-                        selected = (
-                            correct_opts[0]
-                            if correct_opts
-                            else random.choice(options)
-                        )
-                    else:
-                        wrong_opts = [o for o in options if not o.is_correct]
-                        selected = (
-                            random.choice(wrong_opts)
-                            if wrong_opts
-                            else random.choice(options)
+                        # Pick an answer - 70% chance of correct answer
+                        if random.random() < 0.7:
+                            correct_opts = [o for o in options if o.is_correct]
+                            selected = (
+                                correct_opts[0]
+                                if correct_opts
+                                else random.choice(options)
+                            )
+                        else:
+                            wrong_opts = [
+                                o for o in options if not o.is_correct
+                            ]
+                            selected = (
+                                random.choice(wrong_opts)
+                                if wrong_opts
+                                else random.choice(options)
+                            )
+
+                        attempts_to_create.append(
+                            UserQuestionAttempt(
+                                learner=learner,
+                                question=question,
+                                selected_option=selected,
+                                is_correct=selected.is_correct,
+                            )
                         )
 
-                    attempts_to_create.append(
-                        UserQuestionAttempt(
-                            learner=learner,
-                            question=question,
-                            selected_option=selected,
-                            is_correct=selected.is_correct,
+                    elif question.kind == Question.Kind.WRITING:
+                        # Get reference text from writing prompt
+                        reference_text = ""
+                        if hasattr(question, "writing_prompt"):
+                            reference_text = (
+                                question.writing_prompt.reference_text or ""
+                            )
+
+                        # 70% chance of correct (matching) answer
+                        if random.random() < 0.7 and reference_text:
+                            written_answer = reference_text
+                            is_correct = True
+                        else:
+                            # Generate a wrong answer
+                            written_answer = fake.sentence(nb_words=6)
+                            is_correct = False
+
+                        attempts_to_create.append(
+                            UserQuestionAttempt(
+                                learner=learner,
+                                question=question,
+                                written_answer=written_answer,
+                                is_correct=is_correct,
+                            )
                         )
-                    )
 
         if attempts_to_create:
             UserQuestionAttempt.objects.bulk_create(attempts_to_create)

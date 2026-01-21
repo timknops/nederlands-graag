@@ -16,6 +16,7 @@ export interface LessonProgress {
   progress: number;
   completed: boolean;
   completed_at: string | null;
+  has_feedback: boolean;
 }
 
 export interface AttemptFeedback {

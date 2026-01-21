@@ -20,6 +20,7 @@ export function QuestionCard({ attempt, index, feedbackValue, onFeedbackChange }
             <span className="bg-base-300 flex h-7 w-7 items-center justify-center rounded-full text-sm font-medium">
               {index}
             </span>
+            <QuestionTypeBadge kind={attempt.question_kind} />
             <CorrectnessBadge isCorrect={attempt.is_correct} />
             {attempt.feedback && <HasFeedbackBadge />}
           </div>
@@ -45,6 +46,11 @@ function CorrectnessBadge({ isCorrect }: { isCorrect: boolean }) {
       {isCorrect ? 'Correct' : 'Incorrect'}
     </span>
   );
+}
+
+function QuestionTypeBadge({ kind }: { kind: string }) {
+  const label = kind === 'writing' ? 'Writing' : 'Multiple Choice';
+  return <span className="badge badge-ghost badge-sm">{label}</span>;
 }
 
 function HasFeedbackBadge() {
