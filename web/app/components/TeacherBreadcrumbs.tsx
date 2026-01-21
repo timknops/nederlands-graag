@@ -8,18 +8,14 @@ interface TeacherBreadcrumbsProps {
 
 export function TeacherBreadcrumbs({ learnerId, lessonId, lessonTitle }: TeacherBreadcrumbsProps) {
   return (
-    <div className="breadcrumbs text-sm">
+    <div className="breadcrumbs pt-0 text-sm">
       <ul>
         <li>
-          <Link to="/teacher/learners">Learners</Link>
+          <Link to="/learners">Learners</Link>
         </li>
         {learnerId && (
           <li>
-            {lessonId ? (
-              <Link to={`/teacher/learners/${learnerId}`}>Learner #{learnerId}</Link>
-            ) : (
-              <>Learner #{learnerId}</>
-            )}
+            {lessonId ? <Link to={`/learners/${learnerId}`}>Learner #{learnerId}</Link> : <>Learner #{learnerId}</>}
           </li>
         )}
         {lessonId && <li>{lessonTitle ?? `Lesson #${lessonId}`}</li>}

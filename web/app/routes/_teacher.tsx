@@ -5,30 +5,8 @@ import AppShell, { type NavItem } from '~/components/AppShell';
 
 const teacherNavItems: NavItem[] = [
   {
-    label: 'Dashboard',
-    href: '/teacher/dashboard',
-    tooltip: 'Dashboard',
-    icon: (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        strokeWidth="2"
-        fill="none"
-        stroke="currentColor"
-        className="my-1.5 inline-block size-4"
-      >
-        <rect x="3" y="3" width="7" height="9" rx="1" />
-        <rect x="14" y="3" width="7" height="5" rx="1" />
-        <rect x="14" y="12" width="7" height="9" rx="1" />
-        <rect x="3" y="16" width="7" height="5" rx="1" />
-      </svg>
-    ),
-  },
-  {
     label: 'Learners',
-    href: '/teacher/learners',
+    href: '/learners',
     tooltip: 'My Learners',
     icon: (
       <svg
@@ -64,5 +42,5 @@ export default function TeacherLayout() {
   if (!me) return <Navigate to="/login" replace />;
   if (me.active_role !== 'teacher') return <Navigate to="/curriculum" replace />;
 
-  return <AppShell navItems={teacherNavItems} homeHref="/teacher/dashboard" />;
+  return <AppShell navItems={teacherNavItems} homeHref="/learners" />;
 }

@@ -4,10 +4,10 @@ import { useParams } from 'react-router';
 import { teachingApi } from '~/api/teaching';
 import ErrorState from '~/components/ErrorState';
 import { TeacherBreadcrumbs } from '~/components/TeacherBreadcrumbs';
+import { Toast } from '~/components/Toast';
 import type { AttemptReview, FeedbackItem } from '~/types/teaching';
 import { QuestionCard } from './QuestionCard';
 import { ReviewHeader } from './ReviewHeader';
-import { FeedbackAlerts } from './FeedbackAlerts';
 
 export default function TeacherLessonReview() {
   const { learnerId, lessonId } = useParams();
@@ -80,21 +80,23 @@ export default function TeacherLessonReview() {
 
   if (isLoading) {
     return (
-      <main className="flex flex-col">
+      <div className="flex flex-col">
         <TeacherBreadcrumbs learnerId={learnerId} lessonId={lessonId} />
-        <div className="flex justify-center py-12">
+        <div className="mt-8 flex justify-center py-12">
           <span className="loading loading-spinner loading-lg" />
         </div>
-      </main>
+      </div>
     );
   }
 
   if (error) {
     return (
-      <main className="flex flex-col">
+      <div className="flex flex-col">
         <TeacherBreadcrumbs learnerId={learnerId} lessonId={lessonId} />
-        <ErrorState message={error.message} onRetry={refetch} />
-      </main>
+        <div className="mt-8">
+          <ErrorState message={error.message} onRetry={refetch} />
+        </div>
+      </div>
     );
   }
 
@@ -106,7 +108,7 @@ export default function TeacherLessonReview() {
   const totalCount = review.attempts.length;
 
   return (
-    <main className="flex flex-col">
+    <div className="flex flex-col">
       <TeacherBreadcrumbs learnerId={learnerId} lessonId={lessonId} lessonTitle={review.lesson_title} />
 
       <ReviewHeader
@@ -116,9 +118,7 @@ export default function TeacherLessonReview() {
         totalCount={totalCount}
       />
 
-      <FeedbackAlerts isSuccess={mutation.isSuccess} isError={mutation.isError} />
-
-      <section className="w-full space-y-4 pt-6">
+      <section className="mt-8 flex flex-col gap-4">
         {review.attempts.map((attempt, index) => (
           <QuestionCard
             key={attempt.attempt_id}
@@ -130,7 +130,7 @@ export default function TeacherLessonReview() {
         ))}
       </section>
 
-      <div className="sticky bottom-4 flex justify-end pt-4">
+      <div className="sticky bottom-4 mt-6 flex justify-end">
         <button
           className="btn btn-primary shadow-lg"
           onClick={handleSaveAll}
@@ -140,6 +140,9 @@ export default function TeacherLessonReview() {
           Save All Feedback
         </button>
       </div>
-    </main>
+
+      <Toast message="Feedback saved!" variant="success" show={mutation.isSuccess} />
+      <Toast message="Failed to save. Try again." variant="error" show={mutation.isError} />
+    </div>
   );
 }

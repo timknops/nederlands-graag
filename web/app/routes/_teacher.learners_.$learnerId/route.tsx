@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { teachingApi } from '~/api/teaching';
 import ErrorState from '~/components/ErrorState';
 import { TeacherBreadcrumbs } from '~/components/TeacherBreadcrumbs';
@@ -7,6 +7,7 @@ import { TeacherBreadcrumbs } from '~/components/TeacherBreadcrumbs';
 export default function TeacherLearnerDetail() {
   const { learnerId } = useParams();
   const learnerIdNum = Number(learnerId);
+  const navigate = useNavigate();
 
   const {
     data: lessons,
@@ -21,36 +22,47 @@ export default function TeacherLearnerDetail() {
 
   if (isLoading) {
     return (
-      <main className="flex flex-col">
+      <div className="flex flex-col">
         <TeacherBreadcrumbs learnerId={learnerId} />
-        <section className="flex flex-col items-center justify-start px-4 pt-4 pb-8">
-          <h1 className="pb-6 text-center text-4xl font-semibold">Completed Lessons</h1>
+        <section className="mt-2">
+          <h1 className="mb-2 text-3xl font-bold">Completed Lessons</h1>
+          <p className="text-base-content/70 max-w-2xl">
+            Review completed lessons and provide feedback on question attempts.
+          </p>
         </section>
-        <div className="flex justify-center py-12">
+        <div className="mt-8 flex justify-center py-12">
           <span className="loading loading-spinner loading-lg" />
         </div>
-      </main>
+      </div>
     );
   }
 
   if (error) {
     return (
-      <main className="flex flex-col">
+      <div className="flex flex-col">
         <TeacherBreadcrumbs learnerId={learnerId} />
-        <section className="flex flex-col items-center justify-start px-4 pt-4 pb-8">
-          <h1 className="pb-6 text-center text-4xl font-semibold">Completed Lessons</h1>
+        <section className="mt-2">
+          <h1 className="mb-2 text-3xl font-bold">Completed Lessons</h1>
+          <p className="text-base-content/70 max-w-2xl">
+            Review completed lessons and provide feedback on question attempts.
+          </p>
         </section>
-        <ErrorState message={error.message} onRetry={refetch} />
-      </main>
+        <div className="mt-8">
+          <ErrorState message={error.message} onRetry={refetch} />
+        </div>
+      </div>
     );
   }
 
   if (!lessons || lessons.length === 0) {
     return (
-      <main className="flex flex-col">
+      <div className="flex flex-col">
         <TeacherBreadcrumbs learnerId={learnerId} />
-        <section className="flex flex-col items-center justify-start px-4 pt-4 pb-8">
-          <h1 className="pb-6 text-center text-4xl font-semibold">Completed Lessons</h1>
+        <section className="mt-2">
+          <h1 className="mb-2 text-3xl font-bold">Completed Lessons</h1>
+          <p className="text-base-content/70 max-w-2xl">
+            Review completed lessons and provide feedback on question attempts.
+          </p>
         </section>
         <div className="flex flex-col items-center justify-center py-20">
           <div className="bg-base-200 mb-4 flex h-16 w-16 items-center justify-center rounded-full">
@@ -69,35 +81,40 @@ export default function TeacherLearnerDetail() {
             </svg>
           </div>
           <h3 className="text-lg font-medium">No completed lessons</h3>
-          <p className="text-base-content/60 mt-1">This learner hasn't completed any lessons yet.</p>
+          <p className="text-base-content/60 mt-1 text-center">This learner hasn&apos;t completed any lessons yet.</p>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="flex flex-col">
+    <div className="flex flex-col">
       <TeacherBreadcrumbs learnerId={learnerId} />
-      <section className="flex flex-col items-center justify-start px-4 pt-4 pb-8">
-        <h1 className="pb-2 text-center text-4xl font-semibold">Completed Lessons</h1>
-        <p className="text-base-content/60">Review completed lessons and provide feedback on question attempts.</p>
+      <section className="mt-2">
+        <h1 className="mb-2 text-3xl font-bold">Completed Lessons</h1>
+        <p className="text-base-content/70 max-w-2xl">
+          Review completed lessons and provide feedback on question attempts.
+        </p>
       </section>
 
-      <section className="w-full">
+      <section className="mt-8 w-full">
         <div className="overflow-x-auto">
-          <table className="table-zebra table">
+          <table className="table">
             <thead>
               <tr>
                 <th>Lesson</th>
                 <th>Theme</th>
                 <th>Level</th>
                 <th>Completed</th>
-                <th></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-base-300 divide-y">
               {lessons.map((lesson) => (
-                <tr key={lesson.lesson_id} className="hover">
+                <tr
+                  key={lesson.lesson_id}
+                  className="hover:bg-base-200 cursor-pointer transition-colors"
+                  onClick={() => navigate(`/learners/${learnerId}/lessons/${lesson.lesson_id}`)}
+                >
                   <td>
                     <div className="font-medium">{lesson.lesson_title}</div>
                   </td>
@@ -114,30 +131,12 @@ export default function TeacherLearnerDetail() {
                       <span className="text-base-content/40">—</span>
                     )}
                   </td>
-                  <td>
-                    <Link
-                      to={`/teacher/learners/${learnerId}/lessons/${lesson.lesson_id}`}
-                      className="btn btn-ghost btn-sm"
-                    >
-                      Review
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={2}
-                        stroke="currentColor"
-                        className="size-4"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-                      </svg>
-                    </Link>
-                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
