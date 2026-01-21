@@ -60,15 +60,6 @@ class Learner(models.Model):
         return self.user.username
 
 
-class Permission(models.Model):
-    learner = models.OneToOneField(Learner, on_delete=models.CASCADE)
-    permission_granted = models.BooleanField(default=False)
-    teacher_emails = models.JSONField(default=list)
-
-    def __str__(self) -> str:
-        return self.learner.user.username
-
-
 class ReminderEmailLog(models.Model):
     learner = models.ForeignKey(
         "Learner",

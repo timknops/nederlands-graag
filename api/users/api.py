@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from typing import Dict, List
 
 from curriculum.models import LessonProgress
@@ -16,10 +14,10 @@ from django.middleware.csrf import get_token
 from django.views.decorators.csrf import ensure_csrf_cookie
 from ninja import Router
 from ninja.errors import HttpError
-from teaching.models import Teacher
+from teaching.models import PermissionStatus, Teacher, TeacherPermission
 
 from .auth import SessionAuthLearner
-from .models import Learner, Permission, ReminderEmailLog, User
+from .models import Learner, ReminderEmailLog, User
 from .schemas import (
     LearnerOut,
     LessonProgressOut,
@@ -152,6 +150,7 @@ def onboarding(
     user: User = request.auth  # type: ignore[attr-defined]
     learner: Learner = user.learner
     user = learner.user
+    teacher_emails = data.teacher_emails or []
 
     with transaction.atomic():
         # Update user fields
@@ -165,14 +164,26 @@ def onboarding(
         learner.learning_goals = data.learning_goals
         learner.save()
 
-        # Update or create permission
-        Permission.objects.update_or_create(
-            learner=learner,
-            defaults={
-                "permission_granted": data.teacher_permission,
-                "teacher_emails": data.teacher_emails or [],
-            },
-        )
+        for email in teacher_emails:
+            # Create or get a Teacher
+            teacher, _ = Teacher.objects.get_or_create(
+                email__iexact=email,
+                defaults={"email": email},
+            )
+
+            # Create or get a Teacher permission
+            TeacherPermission.objects.get_or_create(
+                teacher=teacher,
+                learner=learner,
+                defaults={
+                    "status": PermissionStatus.PENDING,
+                },
+            )
+
+            # TODO: Invitation is needed if teacher.user is None
+            #  This can trigger the email I think
+            if teacher.user is None:
+                pass  # placeholder for future email?
 
     return _to_learner_out(learner)
 

@@ -1,6 +1,7 @@
 import factory
 from factory.django import DjangoModelFactory
-from users.models import LanguageLevel, Learner, Permission, User
+
+from .models import LanguageLevel, Learner, User
 
 
 class UserFactory(DjangoModelFactory):
@@ -31,11 +32,3 @@ class LearnerFactory(DjangoModelFactory):
 
     user = factory.SubFactory(UserFactory)
     language_level = LanguageLevel.A1
-
-
-class PermissionFactory(DjangoModelFactory):
-    class Meta:
-        model = Permission
-
-    learner = factory.SubFactory(LearnerFactory)
-    permission_granted = False

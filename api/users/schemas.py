@@ -64,8 +64,7 @@ class OnboardingIn(Schema):
     interface_language: LanguageChoice
     language_level: LanguageLevel
     learning_goals: List[str]
-    teacher_permission: bool
-    teacher_emails: Optional[List[EmailStr]] = []
+    teacher_emails: List[EmailStr] = []
 
 
 class LearnerOut(Schema):

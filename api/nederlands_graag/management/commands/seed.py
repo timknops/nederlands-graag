@@ -24,7 +24,7 @@ from questions.models import (
     WritingPrompt,
 )
 from teaching.models import PermissionStatus, Teacher, TeacherPermission
-from users.factories import AdminFactory, LearnerFactory, PermissionFactory
+from users.factories import AdminFactory, LearnerFactory
 from users.models import Learner, User
 
 fake = Faker()
@@ -318,7 +318,6 @@ class Command(BaseCommand):
 
         for _ in range(NUM_LEARNERS):
             learner = LearnerFactory()
-            PermissionFactory(learner=learner)
             learners.append(learner)
 
         return learners

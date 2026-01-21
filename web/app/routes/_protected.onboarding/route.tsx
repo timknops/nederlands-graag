@@ -27,7 +27,6 @@ export default function OnboardingWizard() {
     interfaceLanguage: 'en',
     languageLevel: 'A0',
     learningGoals: [],
-    teacherPermission: false,
   });
 
   // define all steps of the wizard
