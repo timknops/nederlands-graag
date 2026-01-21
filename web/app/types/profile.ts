@@ -1,4 +1,3 @@
-// ~/types/profile.ts
 import type { LanguageLevel } from '~/types/curriculum';
 
 export type LessonProgress = {
@@ -23,7 +22,7 @@ export type UserProfile = {
   lesson_progress: LessonProgress[];
 };
 
-export type ProfileTab = 'profile' | 'progress';
+export type ProfileTab = 'profile' | 'progress' | 'notifications';
 
 export type ProfileUpdatePayload = {
   username: string;

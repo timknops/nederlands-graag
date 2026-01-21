@@ -52,8 +52,24 @@ class Learner(models.Model):
     )
     learning_goals = models.JSONField(default=list)
     level = models.FloatField(default=0.0)
+    reminders_enabled = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self) -> str:
         return self.user.username
+
+
+class ReminderEmailLog(models.Model):
+    learner = models.ForeignKey(
+        "Learner",
+        on_delete=models.CASCADE,
+        related_name="reminder_logs",
+    )
+    subject = models.CharField(max_length=255)
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return (
+            f"{self.learner.user.username} - {self.subject} @ {self.sent_at}"
+        )
