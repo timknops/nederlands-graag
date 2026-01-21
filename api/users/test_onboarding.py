@@ -5,11 +5,33 @@ from teaching.models import PermissionStatus, Teacher, TeacherPermission
 from .api import users_router
 from .models import Learner, User
 
+"""
+Tests for the onboarding API.
+
+OnboardingApiTests: tests for learner onboarding flow, including:
+
+Notes:
+- Tests use Ninja's TestClient to exercise router-level behavior.
+- Auth is simulated by passing `user` and `session` to TestClient methods.
+- Teacher invitations are handled via email addresses during onboarding.
+"""
+
 
 class OnboardingApiTests(TestCase):
+    """
+    API tests for the learner onboarding process.
+
+    These tests verify that onboarding:
+    - Updates User and Learner profile fields correctly
+    - Marks onboarding as completed
+    - creates teacher invitations
+    - Safely handles duplicates and existing teachers
+    """
+
     def setUp(self) -> None:
         self.api_client = TestClient(users_router)
 
+        # Create a user and learner to simulate a logged-in learner
         self.user = User.objects.create_user(
             username="learner1",
             password="password123",
@@ -23,8 +45,10 @@ class OnboardingApiTests(TestCase):
             language_level="A1",
         )
 
+        # Simulate authenticated learner session
         self.session = {"active_role": "learner"}
 
+        # Base onboarding payload used in tests
         self.base_payload = {
             "native_language": "nl",
             "interface_language": "en",
@@ -37,6 +61,12 @@ class OnboardingApiTests(TestCase):
         }
 
     def test_onboarding_updates_user_and_learner_fields(self) -> None:
+        """
+        PATCH /onboarding
+
+        - Updates User fields (languages, onboarding_completed)
+        - Updates Learner fields (language level, learning goals)
+        """
         response = self.api_client.patch(
             "/onboarding",
             json=self.base_payload,
@@ -61,6 +91,13 @@ class OnboardingApiTests(TestCase):
     def test_onboarding_with_no_teacher_emails_creates_no_teachers(
         self,
     ) -> None:
+        """
+        PATCH /onboarding
+
+        - When no teacher emails are provided:
+          - No Teacher records should be created
+          - No TeacherPermission records should be created
+        """
         response = self.api_client.patch(
             "/onboarding",
             json=self.base_payload,
@@ -73,6 +110,13 @@ class OnboardingApiTests(TestCase):
         self.assertEqual(TeacherPermission.objects.count(), 0)
 
     def test_onboarding_creates_teacher_stub_and_permission(self) -> None:
+        """
+        PATCH /onboarding
+
+        - Providing a new teacher email:
+          - Creates a Teacher stub (without linked User)
+          - Creates a TeacherPermission in PENDING state
+        """
         payload = {
             **self.base_payload,
             "teacher_emails": ["teacher1@example.com"],
@@ -97,6 +141,13 @@ class OnboardingApiTests(TestCase):
         self.assertEqual(permission.status, PermissionStatus.PENDING)
 
     def test_onboarding_reuses_existing_teacher(self) -> None:
+        """
+        PATCH /onboarding
+
+        - If a Teacher with the given email already exists:
+          - The existing Teacher record is reused
+          - A new TeacherPermission is created for the learner
+        """
         existing_teacher = Teacher.objects.create(email="existing@example.com")
 
         payload = {
@@ -121,6 +172,13 @@ class OnboardingApiTests(TestCase):
         self.assertEqual(permission.status, PermissionStatus.PENDING)
 
     def test_onboarding_does_not_create_duplicate_permissions(self) -> None:
+        """
+        PATCH /onboarding (calling it twice)
+
+        - Repeating onboarding with the same teacher email:
+          - Does not create duplicate Teacher records
+          - Does not create duplicate TeacherPermission records
+        """
         payload = {
             **self.base_payload,
             "teacher_emails": ["dup@example.com"],
@@ -146,6 +204,13 @@ class OnboardingApiTests(TestCase):
     def test_onboarding_creates_multiple_teachers_and_permissions(
         self,
     ) -> None:
+        """
+        PATCH /onboarding
+
+        - Providing multiple teacher emails:
+          - Creates a Teacher record for each email
+          - Creates a TeacherPermission for each teacher
+        """
         payload = {
             **self.base_payload,
             "teacher_emails": [
