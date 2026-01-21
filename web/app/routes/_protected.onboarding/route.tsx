@@ -1,4 +1,5 @@
 import { type ReactElement, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import type { OnboardingData } from '~/types/onboarding';
@@ -53,22 +54,41 @@ export default function OnboardingWizard() {
     },
   });
 
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const progressPercent = Math.round((step / (steps.length - 1)) * 100);
+
   return (
     <div className="bg-base-200 flex min-h-screen items-center justify-center py-12">
       <div className="w-full max-w-xl px-4">
         {/* Steps indicator */}
         {step > 0 && (
-          <div className="steps mb-8 flex justify-center">
-            <ul className="steps">
-              {steps.map((_, index) => (
-                <li key={index} className={`step ${step >= index ? 'step-primary' : ''}`} />
-              ))}
-            </ul>
+          <div className="mb-8">
+            <div className="mb-2 h-2 w-full rounded-full bg-gray-300">
+              <motion.div
+                className="bg-primary h-2 rounded-full"
+                initial={{ width: 0 }}
+                animate={{ width: `${progressPercent}%` }}
+                transition={{ duration: 0.4, ease: 'easeOut' }}
+              />
+            </div>
+            <p className="text-center text-sm">{progressPercent}% completed</p>
           </div>
         )}
+
         {/* Card container for step content */}
-        <div className="card bg-base-100 shadow-xl">
-          <div className="card-body">{steps[step]}</div>
+        <div className="card bg-base-100 overflow-hidden shadow-xl">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={step}
+              initial={{ opacity: 0, x: 40 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: direction * -40 }}
+              transition={{ duration: 0.3, ease: 'easeOut' }}
+              className="card-body"
+            >
+              {steps[step]}
+            </motion.div>
+          </AnimatePresence>
         </div>
 
         {/* Error alert if API fails */}
@@ -86,19 +106,31 @@ export default function OnboardingWizard() {
         )}
 
         {/* Navigation buttons */}
-        <div className="mt-6 flex justify-between">
+        <div className="mt-6 flex items-center justify-between">
           {/* Back button */}
-          {step > 0 && (
-            <button className="btn" onClick={() => setStep(step - 1)} disabled={isPending}>
+          {step > 0 ? (
+            <button
+              className="btn"
+              onClick={() => {
+                setDirection(-1);
+                setStep(step - 1);
+              }}
+              disabled={isPending}
+            >
               Back
             </button>
+          ) : (
+            <div className="flex-1" />
           )}
 
           {/* Next / Finish button */}
           {step < steps.length - 1 ? (
             <button
               className="btn btn-primary"
-              onClick={() => setStep(step + 1)}
+              onClick={() => {
+                setDirection(1);
+                setStep(step + 1);
+              }}
               disabled={isPending} // disable while loading
             >
               {step === 0 ? 'Start onboarding' : 'Next'}
