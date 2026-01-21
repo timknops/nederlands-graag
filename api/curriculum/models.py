@@ -74,29 +74,3 @@ class LessonProgress(models.Model):
 
     def __str__(self) -> str:
         return f"Progress for lesson: {self.lesson.title}"
-
-
-class LessonProgressSnapshot(models.Model):
-    """
-    A snapshot of the progress of a lesson at a specific date.
-
-    Used to track the progress of a lesson over time.
-    Gives the ability to chart/visualize the progress of a lesson over time.
-    """
-
-    learner = models.ForeignKey(
-        Learner,
-        on_delete=models.CASCADE,
-        related_name="lesson_progress_snapshots",
-    )
-    lesson = models.ForeignKey(
-        Lesson, on_delete=models.CASCADE, related_name="progress_snapshots"
-    )
-    progress = models.PositiveSmallIntegerField()
-    date = models.DateTimeField()
-
-    class Meta:
-        unique_together = [["learner", "lesson", "date"]]
-
-    def __str__(self) -> str:
-        return f"Snapshot for lesson: {self.lesson.title}"

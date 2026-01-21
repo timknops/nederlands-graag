@@ -6,7 +6,6 @@ from django.utils.html import format_html
 from .models import (
     Lesson,
     LessonProgress,
-    LessonProgressSnapshot,
     Theme,
 )
 
@@ -91,9 +90,3 @@ class LessonProgressAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
         "updated_at",
     )
     date_hierarchy = "created_at"
-
-
-@admin.register(LessonProgressSnapshot)
-class LessonProgressSnapshotAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
-    list_display = ("id", "learner", "lesson", "progress", "date")
-    list_filter = ("learner", "lesson", "date")

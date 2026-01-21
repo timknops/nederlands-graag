@@ -1,4 +1,4 @@
-from typing import List
+from typing import Dict, List
 
 from curriculum.models import LessonProgress
 from django.conf import settings
@@ -14,15 +14,18 @@ from django.middleware.csrf import get_token
 from django.views.decorators.csrf import ensure_csrf_cookie
 from ninja import Router
 from ninja.errors import HttpError
-from teaching.models import Teacher
+from teaching.models import PermissionStatus, Teacher, TeacherPermission
+from users.emails import send_teacher_invitation_email
 
 from .auth import SessionAuthLearner
-from .models import Learner, Permission, User
+from .models import Learner, ReminderEmailLog, User
 from .schemas import (
     LearnerOut,
     LessonProgressOut,
     LoginIn,
     OnboardingIn,
+    ReminderHistoryItemOut,
+    ReminderSettingsIn,
     SignupIn,
     UserOut,
     UserProfileIn,
@@ -148,6 +151,7 @@ def onboarding(
     user: User = request.auth  # type: ignore[attr-defined]
     learner: Learner = user.learner
     user = learner.user
+    teacher_emails = data.teacher_emails or []
 
     with transaction.atomic():
         # Update user fields
@@ -161,14 +165,29 @@ def onboarding(
         learner.learning_goals = data.learning_goals
         learner.save()
 
-        # Update or create permission
-        Permission.objects.update_or_create(
-            learner=learner,
-            defaults={
-                "permission_granted": data.teacher_permission,
-                "teacher_emails": data.teacher_emails or [],
-            },
-        )
+        for email in teacher_emails:
+            # Create or get a Teacher
+            teacher, _ = Teacher.objects.get_or_create(
+                email__iexact=email,
+                defaults={"email": email},
+            )
+
+            # Create or get a Teacher permission
+            _, created = (
+                TeacherPermission.objects.get_or_create(  # dont need object
+                    teacher=teacher,
+                    learner=learner,
+                    defaults={
+                        "status": PermissionStatus.GRANTED,
+                    },
+                )
+            )
+
+            if teacher.user is None and created:
+                send_teacher_invitation_email(
+                    to_email=str(teacher.email),
+                    inviter_username=learner.user.get_username(),
+                )
 
     return _to_learner_out(learner)
 
@@ -298,6 +317,45 @@ def onboarding_status(request: HttpRequest) -> dict[str, bool]:
     return {
         "completed": bool(getattr(request.user, "onboarding_completed", False))
     }
+
+
+@profile_router.get("/me/reminders")
+def get_my_reminder_settings(request: HttpRequest) -> Dict[str, bool]:
+    user: User = request.auth  # type: ignore[attr-defined]
+    learner: Learner = user.learner
+    return {"enabled": learner.reminders_enabled}
+
+
+@profile_router.put("/me/reminders")
+def update_my_reminder_settings(
+    request: HttpRequest, payload: ReminderSettingsIn
+) -> Dict[str, bool]:
+    user: User = request.auth  # type: ignore[attr-defined]
+    learner: Learner = user.learner
+    learner.reminders_enabled = payload.enabled
+    learner.save()
+    return {"enabled": learner.reminders_enabled}
+
+
+@profile_router.get(
+    "/me/reminders/history", response=List[ReminderHistoryItemOut]
+)
+def my_reminder_history(
+    request: HttpRequest,
+) -> List[ReminderHistoryItemOut]:
+    user: User = request.auth  # type: ignore[attr-defined]
+    learner: Learner = user.learner
+
+    logs = ReminderEmailLog.objects.filter(learner=learner).order_by(
+        "-sent_at"
+    )[:50]
+
+    return [
+        ReminderHistoryItemOut(
+            id=log.id, subject=log.subject, sent_at=log.sent_at
+        )
+        for log in logs
+    ]
 
 
 @auth_router.get("/social/google", auth=None)

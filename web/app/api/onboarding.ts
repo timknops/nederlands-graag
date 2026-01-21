@@ -10,7 +10,6 @@ export const onboardingApi = {
         interface_language: payload.interfaceLanguage,
         language_level: payload.languageLevel,
         learning_goals: payload.learningGoals,
-        teacher_permission: payload.teacherPermission,
         teacher_emails: payload.teacherEmails,
       }),
     }),
