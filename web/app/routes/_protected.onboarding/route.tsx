@@ -9,6 +9,7 @@ import LanguageLevel from '~/routes/_protected.onboarding/steps/LanguageLevel';
 import LearningGoals from '~/routes/_protected.onboarding/steps/LearningGoals';
 import TeacherPermission from '~/routes/_protected.onboarding/steps/TeacherPermission';
 import Summary from '~/routes/_protected.onboarding/steps/Summary';
+import Welcome from '~/routes/_protected.onboarding/steps/Welcome';
 
 import { onboardingApi } from '~/api/onboarding';
 
@@ -31,6 +32,7 @@ export default function OnboardingWizard() {
 
   // define all steps of the wizard
   const steps: ReactElement[] = [
+    <Welcome key="step-0" />,
     <NativeLanguage key="step-1" data={formData} setData={setFormData} />,
     <InterfaceLanguage key="step-2" data={formData} setData={setFormData} />,
     <LanguageLevel key="step-3" data={formData} setData={setFormData} />,
@@ -52,17 +54,18 @@ export default function OnboardingWizard() {
   });
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
+    <div className="bg-base-200 flex min-h-screen items-center justify-center py-12">
       <div className="w-full max-w-xl px-4">
         {/* Steps indicator */}
-        <div className="steps mb-8 flex justify-center">
-          <ul className="steps">
-            {steps.map((_, index) => (
-              <li key={index} className={`step ${step >= index ? 'step-primary' : ''}`} />
-            ))}
-          </ul>
-        </div>
-
+        {step > 0 && (
+          <div className="steps mb-8 flex justify-center">
+            <ul className="steps">
+              {steps.map((_, index) => (
+                <li key={index} className={`step ${step >= index ? 'step-primary' : ''}`} />
+              ))}
+            </ul>
+          </div>
+        )}
         {/* Card container for step content */}
         <div className="card bg-base-100 shadow-xl">
           <div className="card-body">{steps[step]}</div>
@@ -98,7 +101,7 @@ export default function OnboardingWizard() {
               onClick={() => setStep(step + 1)}
               disabled={isPending} // disable while loading
             >
-              Next
+              {step === 0 ? 'Start onboarding' : 'Next'}
             </button>
           ) : (
             <button
