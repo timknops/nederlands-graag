@@ -37,6 +37,7 @@ repos:
         files: ^api/
         args: ["--config-file=api/mypy.ini"]
         additional_dependencies:
+          - python-dotenv
           - django-allauth[socialaccount]
           - django-stubs
           - django-debug-toolbar

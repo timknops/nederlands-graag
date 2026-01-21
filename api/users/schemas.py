@@ -106,3 +106,13 @@ class UserOut(Schema):
     active_role: str
     available_roles: List[str]
     language_level: Optional[LanguageLevel] = None
+
+
+class ReminderSettingsIn(Schema):
+    enabled: bool
+
+
+class ReminderHistoryItemOut(Schema):
+    id: int
+    subject: str
+    sent_at: datetime

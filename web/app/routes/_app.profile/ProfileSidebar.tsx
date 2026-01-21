@@ -9,18 +9,9 @@ type Props = {
   initials: string;
   activeTab: ProfileTab;
   onTabChange: (tab: ProfileTab) => void;
-  notificationsMuted: boolean;
-  onToggleNotifications: (muted: boolean) => void;
 };
 
-const ProfileSidebar: React.FC<Props> = ({
-  profile,
-  initials,
-  activeTab,
-  onTabChange,
-  notificationsMuted,
-  onToggleNotifications,
-}) => {
+const ProfileSidebar: React.FC<Props> = ({ profile, initials, activeTab, onTabChange }) => {
   const { isLight, setTheme } = useTheme();
 
   return (
@@ -60,6 +51,15 @@ const ProfileSidebar: React.FC<Props> = ({
             <span>Profile progress</span>
             <ChevronRightIcon className="h-4 w-4" />
           </button>
+
+          <button
+            type="button"
+            className={`btn btn-sm justify-between ${activeTab === 'notifications' ? 'btn-primary' : 'btn-ghost'}`}
+            onClick={() => onTabChange('notifications')}
+          >
+            <span>Notifications</span>
+            <ChevronRightIcon className="h-4 w-4" />
+          </button>
         </div>
 
         {/* theme row */}
@@ -72,20 +72,6 @@ const ProfileSidebar: React.FC<Props> = ({
               className="toggle toggle-sm"
               checked={!isLight}
               onChange={(e) => setTheme(e.target.checked ? 'dark' : 'light')}
-            />
-          </label>
-        </div>
-
-        {/* notification row */}
-        <div className="mt-6 flex items-center justify-between text-sm">
-          <span>Notification</span>
-          <label className="label cursor-pointer gap-2">
-            <span className="label-text text-xs opacity-70">{notificationsMuted ? 'Active' : 'Muted'}</span>
-            <input
-              type="checkbox"
-              className="toggle toggle-sm"
-              checked={notificationsMuted}
-              onChange={(e) => onToggleNotifications(e.target.checked)}
             />
           </label>
         </div>
