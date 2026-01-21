@@ -39,3 +39,13 @@ variable "backend_port" {
   type    = number
   default = 8000
 }
+
+variable "google_client_id" {
+  type      = string
+  sensitive = true
+}
+
+variable "google_client_secret" {
+  type      = string
+  sensitive = true
+}

@@ -17,6 +17,11 @@ apt-get update -y
 apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
 mkdir -p /opt/app
+cat > /opt/app/.env <<EOF
+GOOGLE_CLIENT_ID=${google_client_id}
+GOOGLE_CLIENT_SECRET=${google_client_secret}
+EOF
+chmod 600 /opt/app/.env
 cat > /opt/app/docker-compose.yml <<'EOF'
 services:
   backend:

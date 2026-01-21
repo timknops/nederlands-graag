@@ -82,6 +82,9 @@ resource "aws_security_group" "app" {
 
 locals {
   user_data = templatefile("${path.module}/user_data.sh.tftpl", {
+    google_client_id     = var.google_client_id
+    google_client_secret = var.google_client_secret
+
     registry_host     = var.registry_host
     registry_username = var.registry_username
     registry_password = var.registry_password
