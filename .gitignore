@@ -197,3 +197,4 @@ web/build/
 *.tfstate.*
 *.tfplan
 *.tfplan
+*.tfvars

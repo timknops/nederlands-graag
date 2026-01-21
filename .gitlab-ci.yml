@@ -70,6 +70,8 @@ terraform-apply:
     TF_VAR_aws_region:        "eu-central-1"
     TF_VAR_backend_port: "8000"
     TF_VAR_key_name: "$EC2_KEY_NAME"
+    TF_VAR_google_client_id: "$GOOGLE_CLIENT_ID"
+    TF_VAR_google_client_secret: "$GOOGLE_CLIENT_SECRET"
 
 
   before_script:
