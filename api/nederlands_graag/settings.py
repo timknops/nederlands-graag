@@ -195,6 +195,9 @@ if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD:
 DEFAULT_FROM_EMAIL = f"Nederlands Graag <{EMAIL_HOST_USER}>"
 CSRF_COOKIE_HTTPONLY = False
 
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
+
+
 SOCIALACCOUNT_LOGIN_ON_GET = True
 
 LOGIN_REDIRECT_URL = "http://localhost:5173/login"

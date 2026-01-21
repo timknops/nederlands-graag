@@ -1,5 +1,6 @@
 from django.conf import settings
-from django.core.mail import send_mail
+from django.core.mail import EmailMultiAlternatives
+from django.template.loader import render_to_string
 from users.models import Learner, ReminderEmailLog
 
 
@@ -9,27 +10,62 @@ def send_daily_reminder_email(*, learner: Learner) -> None:
         return
 
     subject = "Daily reminder — Nederlands Graag"
-    goals = learner.learning_goals or []
-    goals_text = (
-        "\n".join(f"- {g}" for g in goals) if goals else "- (no goals set)"
-    )
 
-    message = (
-        f"Hi {user.get_username()},\n\n"
-        f"Here is your daily reminder.\n\n"
-        f"Your learning goals:\n{goals_text}\n\n"
-        f"Good luck today!\n"
-    )
+    frontend_url = getattr(
+        settings, "FRONTEND_URL", "http://localhost:5173"
+    ).rstrip("/")
+    login_url = f"{frontend_url}/login"
 
-    send_mail(
+    goals = list(learner.learning_goals or [])
+
+    context = {
+        "username": user.get_username(),
+        "goals": goals,
+        "login_url": login_url,
+    }
+
+    text_body = render_to_string("daily_reminder.txt", context)
+    html_body = render_to_string("daily_reminder.html", context)
+
+    msg = EmailMultiAlternatives(
         subject=subject,
-        message=message,
+        body=text_body,  # fallback if HTML is not supported by mail client
         from_email=getattr(settings, "DEFAULT_FROM_EMAIL", None),
-        recipient_list=[str(user.email)],
-        fail_silently=False,
+        to=[str(user.email)],
     )
+    msg.attach_alternative(html_body, "text/html")
+    msg.send(fail_silently=False)
 
     ReminderEmailLog.objects.create(
         learner=learner,
         subject=subject,
     )
+
+
+def send_teacher_invitation_email(
+    *, to_email: str, inviter_username: str
+) -> None:
+    subject = "You're invited to join Nederlands Graag as a teacher"
+
+    frontend_url = getattr(
+        settings, "FRONTEND_URL", "http://localhost:5173"
+    ).rstrip("/")
+    signup_url = f"{frontend_url}/register"
+
+    context = {
+        "to_email": to_email,
+        "inviter_username": inviter_username,
+        "signup_url": signup_url,
+    }
+
+    text_body = render_to_string("teacher_invite.txt", context)
+    html_body = render_to_string("teacher_invite.html", context)
+
+    msg = EmailMultiAlternatives(
+        subject=subject,
+        body=text_body,
+        from_email=getattr(settings, "DEFAULT_FROM_EMAIL", None),
+        to=[to_email],
+    )
+    msg.attach_alternative(html_body, "text/html")
+    msg.send(fail_silently=False)
