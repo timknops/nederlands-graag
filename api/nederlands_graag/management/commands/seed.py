@@ -6,13 +6,7 @@ from datetime import timedelta
 from typing import List
 
 from allauth.socialaccount.models import SocialApp
-from curriculum.models import (
-    LanguageLevel,
-    Lesson,
-    LessonProgress,
-    LessonProgressSnapshot,
-    Theme,
-)
+from curriculum.models import LanguageLevel, Lesson, LessonProgress, Theme
 from django.contrib.sites.models import Site
 from django.core.management.base import BaseCommand
 from django.db.models import Max
@@ -260,7 +254,6 @@ class Command(BaseCommand):
         Question.objects.all().delete()
 
         # Curriculum
-        LessonProgressSnapshot.objects.all().delete()
         LessonProgress.objects.all().delete()
 
         Lesson.objects.all().delete()
