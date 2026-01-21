@@ -36,7 +36,7 @@ export function renderWithProviders(ui: React.ReactElement, route = '/login') {
 
           {/* Mock destination pages */}
           <Route path="/onboarding" element={<div>Onboarding page</div>} />
-          <Route path="/teacher/dashboard" element={<div>Teacher dashboard</div>} />
+          <Route path="/learners" element={<div>Teacher dashboard</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>
