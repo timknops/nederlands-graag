@@ -1,0 +1,20 @@
+You’re invited to join Nederlands Graag as a teacher
+
+Hi,
+
+{{ inviter_username }} invited you to join Nederlands Graag as a teacher.
+
+Nederlands Graag is a web-based learning platform designed to support refugees and newcomers in the Netherlands as they learn Dutch. Learners practice real life situations (shopping, health appointments, introductions) with accessible lessons and multilingual support.
+
+How to create your teacher account:
+1) Open the link below
+2) On the signup page, select “Teacher” at the top
+3) Register using THIS email address ({{ to_email }}) the same address that received this invitation
+
+Create your teacher account:
+{{ signup_url }}
+
+After you register, you can support learners by reviewing their progress when permission is granted.
+
+Thanks,
+Nederlands Graag

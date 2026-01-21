@@ -1,0 +1,18 @@
+Hi {{ username }},
+
+Here is your daily reminder from Nederlands Graag.
+
+Your learning goals:
+{% if goals %}
+{% for g in goals %}- {{ g }}
+{% endfor %}
+{% else %}
+- (no goals set)
+{% endif %}
+
+Log in to continue learning:
+{{ login_url }}
+
+Keep going small steps every day make a big difference.
+
+Good luck today!

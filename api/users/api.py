@@ -15,6 +15,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from ninja import Router
 from ninja.errors import HttpError
 from teaching.models import PermissionStatus, Teacher, TeacherPermission
+from users.emails import send_teacher_invitation_email
 
 from .auth import SessionAuthLearner
 from .models import Learner, ReminderEmailLog, User
@@ -172,18 +173,21 @@ def onboarding(
             )
 
             # Create or get a Teacher permission
-            TeacherPermission.objects.get_or_create(
-                teacher=teacher,
-                learner=learner,
-                defaults={
-                    "status": PermissionStatus.PENDING,
-                },
+            _, created = (
+                TeacherPermission.objects.get_or_create(  # dont need object
+                    teacher=teacher,
+                    learner=learner,
+                    defaults={
+                        "status": PermissionStatus.PENDING,
+                    },
+                )
             )
 
-            # TODO: Invitation is needed if teacher.user is None
-            #  This can trigger the email I think
-            if teacher.user is None:
-                pass  # placeholder for future email?
+            if teacher.user is None and created:
+                send_teacher_invitation_email(
+                    to_email=str(teacher.email),
+                    inviter_username=learner.user.get_username(),
+                )
 
     return _to_learner_out(learner)
 
