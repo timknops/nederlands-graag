@@ -1,5 +1,5 @@
 import { apiFetch } from '~/lib/api';
-import type { ApiQuestion, SubmitResponse, LessonGrade } from '~/types/question';
+import type { ApiLessonItem, ApiQuestion, LessonGrade, SubmitResponse } from '~/types/question';
 
 type SubmitPayload = { selected_option_id: number } | { written_answer: string };
 
@@ -8,8 +8,16 @@ export const questionApi = {
     return apiFetch<ApiQuestion>(`/questions/lesson/${lessonId}/next`);
   },
 
+  getNextItem: (lessonId: string) => {
+    return apiFetch<ApiLessonItem>(`/questions/lesson/${lessonId}/next-item`);
+  },
+
   getList: (lessonId: string) => {
     return apiFetch<ApiQuestion[]>(`/questions/lesson/${lessonId}`);
+  },
+
+  getItems: (lessonId: string) => {
+    return apiFetch<ApiLessonItem[]>(`/questions/lesson/${lessonId}/items`);
   },
 
   getGrade: (lessonId: string) => {

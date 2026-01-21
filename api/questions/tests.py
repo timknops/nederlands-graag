@@ -1,6 +1,7 @@
 from typing import Any, Dict, cast
 
 from curriculum.factories import LessonFactory
+from django.core.exceptions import ValidationError
 from django.test import RequestFactory, TestCase
 from ninja.testing import TestClient
 from users.factories import LearnerFactory
@@ -11,8 +12,8 @@ from .api import (
     questions_router,
     submit_answer,
 )
-from .factories import QuestionFactory
-from .models import Question, UserQuestionAttempt
+from .factories import ExplanationFactory, QuestionFactory
+from .models import Explanation, Question, UserQuestionAttempt
 from .schemas import SubmitAnswerIn
 
 
@@ -227,3 +228,106 @@ class QuestionsApiWritingTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 400)
+
+
+class QuestionsLessonItemsApiTests(TestCase):
+    def setUp(self) -> None:
+        self.api_client = TestClient(questions_router)
+        self.learner = LearnerFactory()
+        self.user = self.learner.user
+        self.session = {"active_role": "learner"}
+
+    def test_list_lesson_items_returns_ordered_questions_and_explanations(
+        self,
+    ) -> None:
+        lesson = LessonFactory()
+        q1 = QuestionFactory(lesson=lesson, order=1)
+        exp = ExplanationFactory(lesson=lesson, order=2, title="Tip")
+        q2 = QuestionFactory(lesson=lesson, order=3)
+
+        response = self.api_client.get(
+            f"/lesson/{lesson.id}/items",
+            user=self.user,
+            session=self.session,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+
+        self.assertEqual([item["order"] for item in data], [1, 2, 3])
+        self.assertEqual(data[0]["id"], q1.id)
+        self.assertEqual(data[1]["id"], exp.id)
+        self.assertEqual(data[1]["kind"], "exp")
+        self.assertEqual(data[2]["id"], q2.id)
+
+    def test_next_item_returns_first_item_when_no_attempts(self) -> None:
+        lesson = LessonFactory()
+        q1 = QuestionFactory(lesson=lesson, order=1)
+        ExplanationFactory(lesson=lesson, order=2)
+
+        response = self.api_client.get(
+            f"/lesson/{lesson.id}/next-item",
+            user=self.user,
+            session=self.session,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["id"], q1.id)
+
+    def test_next_item_returns_item_after_last_attempted_question(
+        self,
+    ) -> None:
+        lesson = LessonFactory()
+        q1 = QuestionFactory(lesson=lesson, order=1)
+        exp = ExplanationFactory(lesson=lesson, order=2)
+        QuestionFactory(lesson=lesson, order=3)
+
+        UserQuestionAttempt.objects.create(
+            learner=self.learner,
+            question=q1,
+            is_correct=True,
+        )
+
+        response = self.api_client.get(
+            f"/lesson/{lesson.id}/next-item",
+            user=self.user,
+            session=self.session,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["id"], exp.id)
+        self.assertEqual(data["kind"], "exp")
+
+
+class QuestionExplanationOrderValidationTests(TestCase):
+    def test_question_order_conflicts_with_explanation(self) -> None:
+        lesson = LessonFactory()
+        ExplanationFactory(lesson=lesson, order=1)
+
+        question = Question(
+            lesson=lesson,
+            text="Sample question",
+            kind=Question.Kind.MCQ,
+            order=1,
+            is_active=True,
+        )
+
+        with self.assertRaises(ValidationError):
+            question.full_clean()
+
+    def test_explanation_order_conflicts_with_question(self) -> None:
+        lesson = LessonFactory()
+        QuestionFactory(lesson=lesson, order=1)
+
+        explanation = Explanation(
+            lesson=lesson,
+            title="Tip",
+            text="Helpful hint",
+            order=1,
+            is_active=True,
+        )
+
+        with self.assertRaises(ValidationError):
+            explanation.full_clean()

@@ -4,7 +4,7 @@ from typing import List, Optional
 from ninja import Schema
 from ninja.orm import ModelSchema
 
-from .models import AnswerOption, Question
+from .models import AnswerOption, Explanation, Question
 
 
 class AnswerOptionOut(ModelSchema):
@@ -25,6 +25,22 @@ class QuestionOut(ModelSchema):
         if obj.kind != Question.Kind.MCQ:
             return []
         return list(obj.options.all().order_by("order"))
+
+
+class ExplanationOut(ModelSchema):
+    class Meta:
+        model = Explanation
+        fields = ["id", "title", "text", "order", "is_active"]
+
+
+class LessonItemOut(Schema):
+    id: int
+    kind: str
+    order: int
+    title: Optional[str] = None
+    text: str
+    is_active: bool
+    options: List[AnswerOptionOut] = []
 
 
 class SubmitAnswerIn(Schema):
