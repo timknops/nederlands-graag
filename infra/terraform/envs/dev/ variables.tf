@@ -49,3 +49,15 @@ variable "google_client_secret" {
   type      = string
   sensitive = true
 }
+
+variable "email_host_user" {
+  type      = string
+  sensitive = true
+}
+variable "email_host_password" {
+  type      = string
+  sensitive = true
+}
+variable "frontend_url" {
+  type = string
+}

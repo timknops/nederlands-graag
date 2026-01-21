@@ -86,6 +86,7 @@ locals {
     google_client_secret = var.google_client_secret
     email_host_user      = var.email_host_user
     email_host_password  = var.email_host_password
+    frontend_url         = var.frontend_url
 
     registry_host     = var.registry_host
     registry_username = var.registry_username

@@ -74,6 +74,7 @@ terraform-apply:
     TF_VAR_google_client_secret: "$GOOGLE_CLIENT_SECRET"
     TF_VAR_EMAIL_HOST_PASSWORD: "$EMAIL_HOST_PASSWORD"
     TF_VAR_EMAIL_HOST_USER: "$EMAIL_HOST_USER"
+    TF_VAR_FRONTEND_URL: "$FRONTEND_URL"
 
 
   before_script:
