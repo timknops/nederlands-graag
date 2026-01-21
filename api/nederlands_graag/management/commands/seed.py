@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import random
+from datetime import timedelta
 from typing import List
 
 from allauth.socialaccount.models import SocialApp
@@ -15,6 +16,7 @@ from curriculum.models import (
 from django.contrib.sites.models import Site
 from django.core.management.base import BaseCommand
 from django.db.models import Max
+from django.utils import timezone
 from faker import Faker
 from questions.models import (
     AnswerOption,
@@ -331,6 +333,8 @@ class Command(BaseCommand):
         self.stdout.write("Creating progress for learners (bulk)...")
 
         progress_records = []
+        # Track which lessons each learner has progress on for attempt creation
+        learner_lesson_progress: dict[int, list[tuple[Lesson, int, bool]]] = {}
 
         # Group lessons by theme and sort by language_level, then order
         lessons_by_theme: dict[int, list[Lesson]] = {}
@@ -348,11 +352,18 @@ class Command(BaseCommand):
                 )
             )
 
+        # Base time for completed_at (spread completions over last 30 days)
+        now = timezone.now()
+
         for learner in learners:
+            learner_lesson_progress[learner.id] = []
+
             # Pick only a few themes to have progress (about 20%)
             themes_with_progress = random.sample(
                 themes, k=max(1, len(themes) // 5)
             )
+
+            completion_offset = 0  # Days ago for completed_at
 
             for theme in themes_with_progress:
                 theme_lessons = lessons_by_theme.get(theme.id, [])
@@ -368,36 +379,159 @@ class Command(BaseCommand):
                 for i, lesson in enumerate(lessons_to_progress):
                     # Earlier lessons completed, last one might be in progress
                     if i < len(lessons_to_progress) - 1:
+                        completed_at = now - timedelta(
+                            days=completion_offset,
+                            hours=random.randint(0, 23),
+                        )
+                        completion_offset += random.randint(1, 3)
                         progress_records.append(
                             LessonProgress(
                                 learner=learner,
                                 lesson=lesson,
                                 progress=100,
                                 completed=True,
+                                completed_at=completed_at,
                             )
+                        )
+                        learner_lesson_progress[learner.id].append(
+                            (lesson, 100, True)
                         )
                     else:
                         # Last lesson: either completed or in-progress
                         if random.random() < 0.5:
+                            completed_at = now - timedelta(
+                                days=completion_offset,
+                                hours=random.randint(0, 23),
+                            )
                             progress_records.append(
                                 LessonProgress(
                                     learner=learner,
                                     lesson=lesson,
                                     progress=100,
                                     completed=True,
+                                    completed_at=completed_at,
                                 )
                             )
+                            learner_lesson_progress[learner.id].append(
+                                (lesson, 100, True)
+                            )
                         else:
+                            progress_pct = random.randint(10, 90)
                             progress_records.append(
                                 LessonProgress(
                                     learner=learner,
                                     lesson=lesson,
-                                    progress=random.randint(10, 90),
+                                    progress=progress_pct,
                                     completed=False,
                                 )
                             )
+                            learner_lesson_progress[learner.id].append(
+                                (lesson, progress_pct, False)
+                            )
 
         LessonProgress.objects.bulk_create(progress_records)
+
+        # Now create attempts for lessons with progress
+        self._create_attempts(learners, learner_lesson_progress)
+
+    def _create_attempts(
+        self,
+        learners: list[Learner],
+        learner_lesson_progress: dict[int, list[tuple[Lesson, int, bool]]],
+    ) -> None:
+        """Create question attempts for lessons that have progress."""
+        self.stdout.write("Creating question attempts for learners (bulk)...")
+
+        attempts_to_create: List[UserQuestionAttempt] = []
+
+        for learner in learners:
+            for lesson, progress_pct, completed in learner_lesson_progress.get(
+                learner.id, []
+            ):
+                # Get questions for this lesson
+                questions = list(
+                    Question.objects.filter(lesson=lesson, is_active=True)
+                    .select_related("writing_prompt")
+                    .prefetch_related("options")
+                    .order_by("order")
+                )
+
+                if not questions:
+                    continue
+
+                # Determine how many questions to answer based on progress
+                if completed:
+                    num_to_answer = len(questions)
+                else:
+                    # Answer proportional to progress percentage
+                    num_to_answer = max(
+                        1, int(len(questions) * progress_pct / 100)
+                    )
+
+                questions_to_answer = questions[:num_to_answer]
+
+                for question in questions_to_answer:
+                    if question.kind == Question.Kind.MCQ:
+                        options = list(question.options.all())
+                        if not options:
+                            continue
+
+                        # Pick an answer - 70% chance of correct answer
+                        if random.random() < 0.7:
+                            correct_opts = [o for o in options if o.is_correct]
+                            selected = (
+                                correct_opts[0]
+                                if correct_opts
+                                else random.choice(options)
+                            )
+                        else:
+                            wrong_opts = [
+                                o for o in options if not o.is_correct
+                            ]
+                            selected = (
+                                random.choice(wrong_opts)
+                                if wrong_opts
+                                else random.choice(options)
+                            )
+
+                        attempts_to_create.append(
+                            UserQuestionAttempt(
+                                learner=learner,
+                                question=question,
+                                selected_option=selected,
+                                is_correct=selected.is_correct,
+                            )
+                        )
+
+                    elif question.kind == Question.Kind.WRITING:
+                        # Get reference text from writing prompt
+                        reference_text = ""
+                        if hasattr(question, "writing_prompt"):
+                            reference_text = (
+                                question.writing_prompt.reference_text or ""
+                            )
+
+                        # 70% chance of correct (matching) answer
+                        if random.random() < 0.7 and reference_text:
+                            written_answer = reference_text
+                            is_correct = True
+                        else:
+                            # Generate a wrong answer
+                            written_answer = fake.sentence(nb_words=6)
+                            is_correct = False
+
+                        attempts_to_create.append(
+                            UserQuestionAttempt(
+                                learner=learner,
+                                question=question,
+                                written_answer=written_answer,
+                                is_correct=is_correct,
+                            )
+                        )
+
+        if attempts_to_create:
+            UserQuestionAttempt.objects.bulk_create(attempts_to_create)
+            self.stdout.write(f"Created {len(attempts_to_create)} attempts")
 
     def _create_teachers(self, learners: list[Learner]) -> list[Teacher]:
         self.stdout.write(f"Creating {NUM_TEACHERS} teachers...")

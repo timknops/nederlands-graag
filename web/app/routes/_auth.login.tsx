@@ -23,7 +23,7 @@ export default function LoginPage() {
         queryFn: getCurrentUser,
         retry: false,
       });
-      navigate(role === 'teacher' ? '/teacher/dashboard' : '/onboarding', { replace: true });
+      navigate(role === 'teacher' ? '/learners' : '/onboarding', { replace: true });
     },
   });
 
