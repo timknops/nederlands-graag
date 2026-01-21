@@ -6,6 +6,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
+        ("users", "0004_delete_permission"),
         ("users", "0003_alter_learner_user"),
         ("users", "0004_reminderemaillog"),
     ]
