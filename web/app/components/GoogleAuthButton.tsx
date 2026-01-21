@@ -6,9 +6,11 @@ type GoogleAuthButtonProps = {
 };
 
 export function GoogleAuthButton({ mode = 'login', role = 'learner' }: GoogleAuthButtonProps) {
-  const apiBase = 'http://localhost:8000';
-  const googleUrl = `${apiBase}/api/v1/auth/social/google?role=${role}&process=${mode}`;
-
+  const apiBase = import.meta.env.DEV ? 'http://localhost:8000/api/v1' : '/api/v1';
+  if (!apiBase) {
+    throw new Error('Missing VITE_API_BASE_URL. Please configure it for this environment.');
+  }
+  const googleUrl = `${apiBase}/auth/social/google?role=${role}&process=${mode}`;
   return (
     <div className="text-center">
       <a className="btn border-[#e5e5e5] bg-white text-black" href={googleUrl}>
