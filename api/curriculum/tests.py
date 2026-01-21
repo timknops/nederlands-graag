@@ -83,6 +83,7 @@ class CurriculumAPITests(TestCase):
     def setUp(self) -> None:
         self.api_client = TestClient(curriculum_router)
         self.learner = LearnerFactory()
+        self.session = {"active_role": "learner"}
 
     def test_get_curriculum_returns_published_themes(self) -> None:
         published = ThemeFactory(is_published=True)
@@ -237,6 +238,37 @@ class CurriculumAPITests(TestCase):
         data = response.json()["items"]
         self.assertEqual(len(data), 1)
         self.assertEqual(data[0]["id"], lesson.id)
+
+    def test_get_lesson_detail_includes_theme_and_progress(self) -> None:
+        theme = ThemeFactory(title="Travel", is_published=True)
+        lesson = LessonFactory(
+            theme=theme,
+            title="At the Airport",
+            description="Airport basics",
+            is_published=True,
+        )
+        LessonProgressFactory(
+            learner=self.learner,
+            lesson=lesson,
+            progress=40,
+            completed=False,
+        )
+
+        response = self.api_client.get(
+            f"lessons/{lesson.id}",
+            user=self.learner.user,
+            session=self.session,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["id"], lesson.id)
+        self.assertEqual(data["title"], "At the Airport")
+        self.assertEqual(data["description"], "Airport basics")
+        self.assertEqual(data["theme"]["id"], theme.id)
+        self.assertEqual(data["theme"]["title"], "Travel")
+        self.assertEqual(data["progress"], 40)
+        self.assertEqual(data["completed"], False)
 
 
 class CurriculumWithProgressAPITests(TestCase):

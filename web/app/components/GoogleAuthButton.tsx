@@ -1,14 +1,16 @@
+import type { UserRole } from '~/types/user';
+
 type GoogleAuthButtonProps = {
   mode?: 'login' | 'signup';
+  role?: UserRole;
 };
 
-export function GoogleAuthButton({ mode = 'login' }: GoogleAuthButtonProps) {
+export function GoogleAuthButton({ mode = 'login', role = 'learner' }: GoogleAuthButtonProps) {
   const apiBase = 'http://localhost:8000';
-  const webBase = 'http://localhost:5713/onboarding';
+  const googleUrl = `${apiBase}/api/v1/auth/social/google?role=${role}&process=${mode}`;
 
-  const googleUrl = `${apiBase}/api/v1/accounts/google/login/` + `?process=${mode}&next=${encodeURIComponent(webBase)}`;
   return (
-    <div className="mt-4 text-center text-xs">
+    <div className="text-center">
       <a className="btn border-[#e5e5e5] bg-white text-black" href={googleUrl}>
         <svg aria-label="Google logo" width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
           <g>

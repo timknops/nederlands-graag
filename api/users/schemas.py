@@ -1,5 +1,6 @@
 import re
 from datetime import datetime
+from enum import Enum
 from typing import List, Optional
 
 from ninja import Field, Schema
@@ -73,9 +74,15 @@ class LearnerOut(Schema):
     learning_goals: List[str]
 
 
+class RoleChoice(str, Enum):
+    LEARNER = "learner"
+    TEACHER = "teacher"
+
+
 class LoginIn(Schema):
     username: str
     password: SecretStr
+    role: RoleChoice = RoleChoice.LEARNER
 
 
 class SignupIn(Schema):
@@ -83,6 +90,7 @@ class SignupIn(Schema):
     email: EmailStr
     password1: SecretStr
     password2: SecretStr
+    role: RoleChoice = RoleChoice.LEARNER
 
 
 class SignupOut(Schema):
@@ -95,6 +103,8 @@ class UserOut(Schema):
     id: int
     username: str
     email: EmailStr
+    active_role: str
+    available_roles: List[str]
     language_level: Optional[LanguageLevel] = None
 
 
