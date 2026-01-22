@@ -135,6 +135,7 @@ def update_my_profile(
 
 
 # ONBOARDING
+# Convert Learner model to LearnerOut schema
 def _to_learner_out(learner: Learner) -> LearnerOut:
     return LearnerOut(
         id=learner.id,
@@ -151,7 +152,7 @@ def onboarding(
     user: User = request.auth  # type: ignore[attr-defined]
     learner: Learner = user.learner
     user = learner.user
-    teacher_emails = data.teacher_emails or []
+    teacher_emails = data.teacher_emails or []  # default to empty list
 
     with transaction.atomic():
         # Update user fields
@@ -166,7 +167,7 @@ def onboarding(
         learner.save()
 
         for email in teacher_emails:
-            # Create or get a Teacher
+            # Get existing Teacher or create a new one
             teacher, _ = Teacher.objects.get_or_create(
                 email__iexact=email,
                 defaults={"email": email},
@@ -189,6 +190,7 @@ def onboarding(
                     inviter_username=learner.user.get_username(),
                 )
 
+    # return updated learner info
     return _to_learner_out(learner)
 
 

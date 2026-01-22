@@ -1,3 +1,5 @@
+# python manage.py test users.tests_onboarding.OnboardingApiTests
+
 from django.test import TestCase
 from ninja.testing import TestClient
 from teaching.models import PermissionStatus, Teacher, TeacherPermission

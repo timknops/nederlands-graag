@@ -12,6 +12,13 @@ spell_tool = language_tool_python.LanguageTool("nl-NL")
 
 
 def normalize(text: str) -> str:
+    """
+    Normalize text for comparison:
+    - lowercase
+    - remove leading/trailing whitespace
+    - remove punctuation
+    - collapse multiple spaces to a single space
+    """
     text = text.lower().strip()
     text = re.sub(r"[^\w\s]", "", text)
     text = re.sub(r"\s+", " ", text)
@@ -20,23 +27,46 @@ def normalize(text: str) -> str:
 
 class WritingHandler(QuestionHandler):
     """
-    Writing question with simple grading with LanguageTool.
+    Handler for writing questions with spelling feedback and basic grading.
 
-    - Requires written_answer
-    - Uses LanguageTool for spelling & punctuation feedback
-    - Compares written answer to correct answer after normalization
+    Responsibilities:
+    - Ensure the client submits a written answer
+    - Provide spelling & punctuation feedback using LanguageTool
+    - Compare the submitted answer to the reference answer (normalized)
+    - Return a result dict used by the submit endpoint:
+      - selected_option: None (MCQ field placeholder)
+      - written_answer: the user's submitted text
+      - is_correct: True/False
+      - correct_option_id: None (MCQ field placeholder)
+      - spelling_feedback: list of detected spelling issues
+      - reference_text: the correct answer text
     """
 
     def validate(self, *, question: Question, payload: SubmitAnswerIn) -> None:
+        """
+        Ensure the payload contains a written_answer.
+
+        Raises HTTP 400 if no answer is provided.
+        """
         if not payload.written_answer:
             raise HttpError(400, "written_answer is required")
 
     def handle(
         self, *, question: Question, payload: SubmitAnswerIn
     ) -> Dict[str, Any]:
+        """
+        Grade the writing submission and provide feedback.
+
+        Steps:
+        1. Extract the written_answer from the payload.
+        2. Use LanguageTool to generate spelling & grammar feedback.
+        3. Retrieve reference text from the question.
+        4. Compare normalized user answer with reference text.
+        5. Return a dictionary with all fields needed by the API endpoint.
+        """
         written_answer = payload.written_answer
 
-        # spelling feedback
+        # Generate spelling feedback using LanguageTool
         matches = spell_tool.check(written_answer)
         spelling_feedback = [
             SpellingIssueOut(
@@ -48,6 +78,7 @@ class WritingHandler(QuestionHandler):
             for m in matches
         ]
 
+        # Get reference text from the question
         reference_text = (
             question.writing_prompt.reference_text
             if hasattr(question, "writing_prompt")

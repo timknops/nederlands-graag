@@ -50,7 +50,7 @@ class SubmitAnswerIn(Schema):
 
 # Feedback about spelling issues in written answers
 class SpellingIssueOut(Schema):
-    offset: int
+    offset: int  # where in the text the issue starts
     length: int
     message: str
     replacements: List[str]

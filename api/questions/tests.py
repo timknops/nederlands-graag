@@ -1,3 +1,5 @@
+# python manage.py test questions.tests.QuestionsApiWritingTests
+
 from curriculum.factories import LessonFactory
 from django.test import TestCase
 from ninja.testing import TestClient
@@ -13,7 +15,7 @@ Tests for the questions API.
 QuestionsApiWritingTests: tests for writing question endpoints
 
 Notes:
-- Tests use Ninja's `TestClient` to exercise router-level behavior.
+- Tests use Ninja's `TestClient` to simulate router-level behavior.
 - Auth is simulated by passing `user` and `session` to TestClient methods.
 """
 
