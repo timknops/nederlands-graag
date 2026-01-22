@@ -42,6 +42,9 @@ export default function OnboardingWizard() {
     <Summary key="step-6" data={formData} />,
   ];
 
+  // setup API call to save onboarding info
+  // `mutate` triggers the API call
+  // using react-query to run and track the state of the request
   const { mutate, isPending, isError, error, isSuccess } = useMutation({
     mutationFn: () => onboardingApi.update({ ...formData, onboardingCompleted: true }),
     onSuccess: async () => {

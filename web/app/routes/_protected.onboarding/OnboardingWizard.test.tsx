@@ -10,7 +10,7 @@ import OnboardingWizard from './route';
 import { onboardingApi } from '~/api/onboarding';
 
 /**
- * Tests for the OnboardingWizard component.
+ * Tests for the Onboarding component.
  *
  * These tests verify the onboarding flow from the user's perspective:
  * - Initial welcome screen rendering
@@ -55,8 +55,12 @@ function renderWizard() {
   // Render the OnboardingWizard component wrapped in necessary providers:
   return render(
     <QueryClientProvider client={queryClient}>
+      {' '}
+      # wrap with react-query, so api works
       <MemoryRouter>
-        <OnboardingWizard />
+        {' '}
+        # Wrap to simulate navigation
+        <OnboardingWizard /> # Render the actual onboarding wizard
       </MemoryRouter>
     </QueryClientProvider>
   );
