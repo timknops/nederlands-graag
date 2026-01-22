@@ -11,7 +11,6 @@ from .models import Question, UserQuestionAttempt
 Tests for the questions API.
 
 QuestionsApiWritingTests: tests for writing question endpoints
-  (listing, submitting answers, spelling feedback, validation).
 
 Notes:
 - Tests use Ninja's `TestClient` to exercise router-level behavior.

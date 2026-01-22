@@ -8,7 +8,7 @@ from .models import Learner, User
 """
 Tests for the onboarding API.
 
-OnboardingApiTests: tests for learner onboarding flow, including:
+OnboardingApiTests: tests for learner onboarding flow
 
 Notes:
 - Tests use Ninja's TestClient to exercise router-level behavior.
