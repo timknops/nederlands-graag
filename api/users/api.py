@@ -179,7 +179,7 @@ def onboarding(
                     teacher=teacher,
                     learner=learner,
                     defaults={
-                        "status": PermissionStatus.GRANTED,
+                        "status": PermissionStatus.PENDING,
                     },
                 )
             )
