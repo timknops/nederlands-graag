@@ -348,7 +348,7 @@ def my_reminder_history(
 
     logs = ReminderEmailLog.objects.filter(learner=learner).order_by(
         "-sent_at"
-    )[:50]
+    )[:5]
 
     return [
         ReminderHistoryItemOut(

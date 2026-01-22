@@ -12,7 +12,7 @@ from users.models import Learner, ReminderEmailLog, User
 
 def as_text(value: Any) -> str:
     """
-    Django email payloads to plain str so mypy + assertIn are happy.
+    Django email payloads to plain str so mypy and assertIn are happy.
     """
     if isinstance(value, bytes):
         return value.decode("utf-8", errors="replace")
